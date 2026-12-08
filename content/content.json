@@ -134,6 +134,46 @@
        "EN": "Maintain, update and deploy the company's software, and try new tools as they appear"
       }
      ]
+    },
+    {
+     "Company": {
+      "ES": "Homelab propio",
+      "EN": "Personal homelab"
+     },
+     "Title": {
+      "ES": "Proyecto personal",
+      "EN": "Personal project"
+     },
+     "Period": {
+      "ES": "Dic 2026 – actualidad",
+      "EN": "Dec 2026 – present"
+     },
+     "Items": [
+      {
+       "ES": "Monto en casa un homelab declarativo sobre un mini PC Ryzen 7 con 32 GB: Proxmox VE y Kubernetes con Talos Linux (1 control plane y 2 workers)",
+       "EN": "Building a declarative homelab at home on a Ryzen 7 mini PC with 32 GB: Proxmox VE and Kubernetes on Talos Linux (1 control plane, 2 workers)"
+      },
+      {
+       "ES": "Las VMs salen de OpenTofu y los servicios se despliegan por GitOps con Argo CD desde Forgejo con runners propios",
+       "EN": "VMs come from OpenTofu and services ship through GitOps with Argo CD from Forgejo with my own runners"
+      },
+      {
+       "ES": "Sin puertos abiertos: administración solo por WireGuard y la red separada en VLANs (administración, servidores, IoT, invitados y DMZ)",
+       "EN": "No open ports: admin access only over WireGuard, and the network split into VLANs (admin, servers, IoT, guests and DMZ)"
+      },
+      {
+       "ES": "Copias diarias cifradas con Kopia de mis dos equipos a un repositorio en la LAN",
+       "EN": "Daily encrypted Kopia backups of my two machines to a repository on the LAN"
+      },
+      {
+       "ES": "Vikunja como tablero de tareas, ya en marcha y con el despliegue en Kubernetes preparado",
+       "EN": "Vikunja as my task board, already running, with its Kubernetes deployment ready"
+      },
+      {
+       "ES": "Solo software con licencia OSI y mantenimiento a largo plazo; cada excepción queda anotada",
+       "EN": "Only OSI-licensed software with long-term maintenance; every exception is written down"
+      }
+     ]
     }
    ],
    "Sub": {

@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.4
+
+- DevOps: new personal homelab block (Proxmox VE, Talos, OpenTofu, Argo CD, Forgejo, WireGuard, Kopia, Vikunja).
+- Dependencies: actions/setup-go 7.1.0, wrangler 4.167.0 (brings undici 7.30.2) and zizmor 1.33.1.
+
 ## v3.3.1
 
 - With Dark Reader on, the eye and the disc no longer turn grey: the page asks the extension to leave its own colours alone.
