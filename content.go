@@ -18,11 +18,14 @@ type Content struct {
 	Intro    L
 	UI       map[string]L
 	Sectors  []Sector
+	Lab      Lab
 	Skills   []Skill
-	Build    Build
+	// Headings of the three skill columns, indexed by Skill.Col.
+	SkillGroups []L
+	Build       Build
 }
 
-// Sector is one slice of the experience disc (DevOps, Sysadmin…).
+// Sector is one tab of the experience section (DevOps, Sysadmin…).
 type Sector struct {
 	ID        string
 	Name      L
@@ -31,10 +34,7 @@ type Sector struct {
 	Certs     []L
 	Education []L
 	Sub       *Sub
-	// Filled in by the generator, not by the JSON.
-	Path  string
-	Label string
-	Index int
+	Index     int // position, filled in by loadContent
 }
 
 type Role struct {
@@ -49,6 +49,28 @@ type Sub struct {
 	Name  L
 	Note  L
 	Items []L
+}
+
+// Lab is Babylonia, the homelab: what it is for and the free software it is made of, one layer per
+// anatomical part of the eye, from front to back (same order as in tools/machine/machine.js).
+type Lab struct {
+	Title, Lede  L
+	Text         []L
+	Uses         []Use
+	Support      L
+	Inside, Note L
+	Layers       []Layer
+}
+
+// Use is one of the things Babylonia is for.
+type Use struct{ Name, Text L }
+
+type Layer struct {
+	ID, Name         string
+	Job, Text, Part  L
+	Instead, Licence string
+	Running          bool // already working at home, as opposed to planned
+	Icons            []string
 }
 
 // Skill is one level bar. Col places it in one of the three skill columns.
@@ -78,6 +100,9 @@ func loadContent(file string) (Content, error) {
 	}
 	if err := json.Unmarshal(b, &c); err != nil {
 		return c, fmt.Errorf("%s: %w", file, err)
+	}
+	for i := range c.Sectors {
+		c.Sectors[i].Index = i
 	}
 	return c, nil
 }

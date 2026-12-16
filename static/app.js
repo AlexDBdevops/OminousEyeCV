@@ -1,147 +1,108 @@
-(function(){
-var root=document.documentElement,svg=document.getElementById('art'),iris=document.getElementById('iris'),
-disc=document.getElementById('disc'),sectors=[].slice.call(document.querySelectorAll('.sector')),
-pills=[].slice.call(document.querySelectorAll('.pill')),details=[].slice.call(document.querySelectorAll('.detail'));
-var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Eye tracking: el iris persigue al puntero con interpolación suave (rAF)
-var tx=0,ty=0,cx0=0,cy0=0,raf=0;
-function look(x,y){
-  var r=svg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  var dx=x-cx,dy=y-cy,dist=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-  var d=1-Math.exp(-dist/(r.width*0.22));          // satura rápido: responde aunque el ratón esté lejos
-  tx=Math.cos(a)*62*d; ty=Math.sin(a)*34*d;        // en unidades del viewBox (600)
-  if(!raf)raf=requestAnimationFrame(step);
-}
-function step(){
-  var k=reduce?1:0.16;               // con movimiento reducido: sin interpolación, pero sigue al puntero
-  cx0+=(tx-cx0)*k; cy0+=(ty-cy0)*k;
-  iris.setAttribute('transform','translate('+cx0.toFixed(2)+' '+cy0.toFixed(2)+')');
-  raf=(Math.abs(tx-cx0)>0.05||Math.abs(ty-cy0)>0.05)?requestAnimationFrame(step):0;
-}
-{
-  addEventListener('pointermove',function(e){look(e.clientX,e.clientY)},{passive:true});
-  addEventListener('mousemove',function(e){look(e.clientX,e.clientY)},{passive:true});
-  addEventListener('pointerdown',function(e){look(e.clientX,e.clientY)},{passive:true});
-  document.addEventListener('mouseleave',function(){tx=0;ty=0;if(!raf)raf=requestAnimationFrame(step)});
-}
-
-// Disc selection
-var rot=0,cur=-1,N=sectors.length,SP=360/N;
-function select(i){
-  if(i===cur)return; cur=i;
-  var target=-(i*SP+SP/2),delta=((target-rot)%360+540)%360-180; // shortest turn
-  rot+=delta; disc.style.transform='rotate('+rot+'deg)';
-  sectors.forEach(function(s,j){s.classList.toggle('on',j===i)});
-  pills.forEach(function(p,j){p.classList.toggle('on',j===i)});
-  details.forEach(function(d,j){d.classList.toggle('on',j===i)});
-}
-sectors.forEach(function(s){
-  var i=+s.dataset.i;
-  s.addEventListener('click',function(){select(i)});
-  s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i)}});
-});
-pills.forEach(function(p){p.addEventListener('click',function(){select(+p.dataset.i)})});
-
-// Drag to spin: snap to nearest sector
-var drag=null;
-svg.addEventListener('pointerdown',function(e){
-  var r=svg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,
-  d=Math.hypot(e.clientX-cx,e.clientY-cy)/(r.width/2);
-  if(d<0.68||d>1)return;
-  drag={cx:cx,cy:cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),r:rot,moved:false};
-});
-addEventListener('pointermove',function(e){
-  if(!drag)return;
-  var a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx),da=(a-drag.a)*180/Math.PI;
-  if(Math.abs(da)>4)drag.moved=true;
-  if(drag.moved){disc.style.transition='none';disc.style.transform='rotate('+(drag.r+da)+'deg)';drag.cur=drag.r+da}
-});
-addEventListener('pointerup',function(){
-  if(!drag)return;
-  if(drag.moved){
-    disc.style.transition='';
-    var ang=(((-drag.cur)%360)+360)%360,i=Math.floor(ang/SP)%N;
-    rot=drag.cur;cur=-1;select(i);
-  }
-  drag=null;
-});
-select(0);
+const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, compact = matchMedia('(max-width: 860px)');
 
 // Language
-document.getElementById('lang').addEventListener('click',function(){
-  var l=root.lang==='es'?'en':'es';root.lang=l;
-  try{localStorage.setItem('lang',l)}catch(e){}
+$('#lang').addEventListener('click', () => {
+  root.lang = root.lang === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('lang', root.lang) } catch (e) { /* private mode */ }
 });
 
-// Skill bars reveal
-var sk=document.querySelector('.skills');
-if('IntersectionObserver' in window){
-  new IntersectionObserver(function(en,o){if(en[0].isIntersecting){sk.classList.add('vis');o.disconnect()}},{threshold:.2}).observe(sk);
-}else sk.classList.add('vis');
-
-// Arranque: escribe ./AlexDBdevopsCV.sh, espera Enter (o arranca solo) y va mostrando el CV
-(function(){
-  var html=document.documentElement;
-  if(!html.classList.contains('boot'))return;
-  if(!document.body.classList.contains('v-a')){html.classList.remove('boot');return}
-  var cmd=document.querySelector('.bootcmd'),log=document.querySelector('.bootlog'),btn=document.querySelector('.bootenter'),
-      items=[].slice.call(document.querySelectorAll('.bt')),typed=[].slice.call(document.querySelectorAll('.cmdline .typed')),
-      full=cmd.textContent,t0,timers=[],state='typing',autoTimer;
-  cmd.textContent='';typed.forEach(function(s){s.dataset.full=s.textContent;s.textContent=''});
-  // While the boot runs the page must stay at the prompt: undo any scroll the browser restores on
-  // reload; a user scrolling by wheel or touch skips the boot instead (see the listeners below)
-  function pin(){if(state!=='done'&&window.scrollY>0)window.scrollTo(0,0)}
-  window.scrollTo(0,0);window.addEventListener('scroll',pin);
-  ['wheel','touchmove'].forEach(function(ev){window.addEventListener(ev,function(){if(state!=='done')finish()},{passive:true,once:true})});
-  function at(ms,fn){timers.push(setTimeout(fn,ms))}
-  function show(sel){items.filter(function(e){return e.matches(sel)}).forEach(function(e){e.classList.add('in')})}
-  function finish(){
-    if(state==='done')return;state='done';timers.forEach(clearTimeout);clearTimeout(autoTimer);btn.hidden=true;
-    cmd.textContent=full;typed.forEach(function(s){s.textContent=s.dataset.full});
-    items.forEach(function(e){e.classList.add('in')});
-    log.textContent='finish in '+((performance.now()-(t0||performance.now()))/1000).toFixed(1)+'s';
-    setTimeout(function(){html.classList.remove('boot');log.textContent=''},2200);
-    try{sessionStorage.setItem('booted','1')}catch(e){}
-  }
-  function run(){
-    if(state!=='waiting')return;state='running';clearTimeout(autoTimer);btn.hidden=true;t0=performance.now();
-    var steps=[[0,'.stage','rendering eye.svg'],[350,'h1','loading profile'],[480,'.role',''],[650,'.cmdline',''],
-      [1250,'.banner','echo'],[1550,'.intro',''],[1700,'.pills, .lang','building sections'],
-      [1950,'.experience','experience (es/en)'],[2250,'.skills','skills'],[2550,'.build','how it was built'],[2750,'.contact, footer','']];
-    steps.forEach(function(s){at(s[0],function(){show(s[1]);if(s[2])log.textContent='> '+s[2]+'…'})});
-    typed.forEach(function(s){var f=s.dataset.full;for(var k=1;k<=f.length;k++){(function(n){at(700+n*32,function(){s.textContent=f.slice(0,n)})})(k)}});
-    at(3300,finish);
-  }
-  addEventListener('keydown',function(e){
-    if(state==='waiting'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();run()}
-    else if(state==='running'||state==='typing'){finish()}
+// DevOps / Sysadmin
+const tabs = $$('[role=tab]');
+function select(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).classList.toggle('on', on);
   });
-  btn.addEventListener('click',function(e){e.stopPropagation();run()});
-  addEventListener('pointerdown',function(e){if(e.target!==btn&&(state==='running'||state==='typing'))finish()});
-  var t=350;
-  for(var i=1;i<=full.length;i++){(function(n){at(t+n*55,function(){cmd.textContent=full.slice(0,n)})})(i)}
-  at(t+full.length*55+200,function(){
-    state='waiting';btn.hidden=false;
-    autoTimer=setTimeout(run,3200);   // si nadie pulsa Enter, se genera solo
-  });
-})();
+}
 
-// Copiar el correo
-[].slice.call(document.querySelectorAll('.copy')).forEach(function(b){
-  var label=b.textContent;
-  b.addEventListener('click',function(){
-    var done=function(){b.textContent=root.lang==='es'?'copiado':'copied';setTimeout(function(){b.textContent=label},1500)};
-    if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(done,function(){});
+// The dial around the eye, the buttons next to it and the tabs are the same choice
+const picks = $$('#pick button'), see = $('#see');
+let chosen = 0, machine;
+function choose(i) {
+  chosen = i;
+  picks.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  see.hash = tabs[i] ? 'experience' : 'babylonia';
+  see.querySelector(':scope > span:last-child').textContent = picks[i].firstElementChild.textContent;
+  if (tabs[i]) select(tabs[i]);
+  machine?.turn(i);
+}
+picks.forEach((b, i) => b.addEventListener('click', () => choose(i)));
+
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => choose(i));
+  t.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { const n = (i + step + tabs.length) % tabs.length; choose(n); tabs[n].focus() }
   });
 });
-})();
 
-// A reload (or coming back to the tab from the browser cache) starts at the top, at the prompt,
-// instead of where the page was left; links to a section (#...) keep their position
-(function(){
-  function top(){ if(!location.hash) window.scrollTo(0,0) }
-  top();
-  window.addEventListener('load',top);
-  window.addEventListener('pageshow',function(e){ if(e.persisted) top() });
-})();
+// Skill levels fill in when they come into view
+new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { en[0].target.classList.add('vis'); o.disconnect() } }, { threshold: 0.15 }).observe($('.skills'));
+
+// Copy the address
+$$('.copy').forEach(b => b.addEventListener('click', () => navigator.clipboard?.writeText(b.dataset.copy).then(() => {
+  const [a, c] = [b.querySelector('.c0'), b.querySelector('.c1')];
+  a.hidden = true; c.hidden = false;
+  setTimeout(() => { a.hidden = false; c.hidden = true }, 1600);
+})));
+
+// Babylonia: the scroll position is the only state. It takes the eye apart first and then goes
+// through the nine parts; choosing a part just scrolls to its place.
+const track = $('#track'), stage = $('#stage'), hero = $('#hero'), name = $('h1'), intro = $('.hero-text'), layers = $$('.layer'), OPEN = 0.16, END = 0.95;
+const progress = () => Math.min(1, Math.max(0, -track.getBoundingClientRect().top / (track.offsetHeight - innerHeight)));
+const layerAt = p => p < OPEN ? -1 : Math.min(layers.length - 1, Math.floor((p - OPEN) / (END - OPEN) * layers.length));
+function goTo(i) {
+  const p = OPEN + (i + 0.5) / layers.length * (END - OPEN);
+  scrollTo({ top: scrollY + track.getBoundingClientRect().top + p * (track.offsetHeight - innerHeight), behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+layers.forEach((l, i) => l.querySelector('button').addEventListener('click', () => { if (!root.classList.contains('no3d')) goTo(i) }));
+let current = -2;
+function sync() {
+  const i = Math.max(0, layerAt(progress()));
+  if (i === current) return;
+  current = i;
+  layers.forEach((l, j) => { l.classList.toggle('on', j === i); l.querySelector('button').toggleAttribute('aria-current', j === i) });
+}
+addEventListener('scroll', sync, { passive: true });
+sync();
+
+// Where the eye goes: centre and size for each part of the page
+function view() {
+  const c = compact.matches;
+  if (stage.getBoundingClientRect().top < innerHeight && track.getBoundingClientRect().bottom > 0) {
+    const p = progress(), y = stage.getBoundingClientRect().top / innerHeight;
+    return { lab: true, x: c ? 0.5 : 0.67, y: (c ? 0.29 : 0.5) + y, dist: c ? 13 : 8.6, back: c ? 0.45 : 0.62, explode: Math.min(1, p / OPEN), layer: layerAt(p) };
+  }
+  const rest = { lab: false, back: 0.4, explode: 0, layer: -1 };
+  if (!c) return { ...rest, x: 0.74, y: 0.5 + hero.getBoundingClientRect().top / innerHeight, dist: Math.max(8.5, 15 * innerHeight / innerWidth) };
+  // On narrow screens it fills the gap between the name and the text
+  const top = name.getBoundingClientRect().bottom, bottom = intro.getBoundingClientRect().top;
+  return { ...rest, x: 0.5, y: (top + bottom) / 2 / innerHeight, dist: Math.max(8.4 * innerHeight / (bottom - top), 8 * innerHeight / innerWidth) };
+}
+
+// The 3D part loads after the text. If it cannot be drawn, or the graphics driver gives up halfway,
+// a still picture takes its place and the nine parts become a plain list.
+const canvas = $('#machine');
+function flat(why) {
+  root.classList.add('no3d');
+  root.dataset.no3d = why;
+  removeEventListener('scroll', sync);
+  layers.forEach(l => l.classList.remove('on'));
+}
+try {
+  if (navigator.connection?.saveData) throw new Error('data saver');
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL 2');
+  const [{ mount }] = await Promise.all([import('./machine.js'), document.fonts.load('400 176px Rakkas').catch(() => {})]);
+  machine = await mount(canvas, { dial: { surface: $('#dial'), names: picks.map(b => b.firstElementChild.textContent), select: choose }, view, reducedMotion, surface: $('#view'), pick: goTo, lost: () => flat('context lost'), back: () => location.reload() });
+  machine.turn(chosen);
+  canvas.classList.add('ready');
+  // Draw only while the hero or Babylonia is on screen
+  const seen = new Set(), update = () => seen.size && !document.hidden ? machine.start() : machine.stop();
+  const io = new IntersectionObserver(es => { es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target)); update() });
+  [hero, track].forEach(e => io.observe(e));
+  document.addEventListener('visibilitychange', update);
+} catch (e) {
+  flat(e.message);
+}

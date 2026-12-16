@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "esbuild machine.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=../../static/machine.js" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.187.0" }
+}

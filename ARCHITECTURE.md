@@ -8,24 +8,21 @@ Generador estático en Go, publicado en Cloudflare Pages, con la infraestructura
 
 ```
 content/content.json        ← todo el texto: experiencia, certificaciones, barras de nivel, "cómo está hecha"
-content/theme.txt           ← tema activo (cyan o red)
-content/themes/*.json       ← colores de cada tema
 templates/index.html.tmpl   ← estructura HTML de la página
 static/style.css            ← diseño
-static/app.js               ← ojo, disco, botón ES/EN, barras animadas
+static/app.js               ← idioma, pestañas, barras y posición del ojo según el scroll
+static/machine.js           ← el ojo en 3D con three.js (compilado; la fuente está en tools/machine)
 static/headers.txt          ← cabeceras de seguridad (plantilla de _headers)
 static/icons/*.svg          ← iconos de tecnologías (Simple Icons CC0, Devicon MIT y propios)
-static/fonts/               ← fuentes autoalojadas (Syne, IBM Plex Sans/Mono, OFL)
-static/variant-a.css        ← diseño de la v2 (estilo consola)
+static/fonts/               ← fuentes autoalojadas (Rakkas, Atkinson Hyperlegible Next, OFL)
 main.go                     ← generador: orquesta el build y escribe dist/
 content.go                  ← tipos de content.json y su carga
-disc.go                     ← geometría del disco (sectores, arcos, marcas)
 render.go                   ← plantilla HTML, funciones e iconos en línea
-headers.go                  ← hashes CSP de los scripts, _headers y theme.css
-banner.go                   ← cartel BIENVENIDOS / WELCOME en SVG de píxeles
+seam.go                     ← cortes entre secciones (heridas grapadas en SVG) y títulos rajados
+headers.go                  ← hashes CSP de los scripts, _headers
 generator_test.go           ← tests del generador (go test ./...)
-tools/build_single.sh       ← HTML autocontenido para vistas previas
-tools/render-assets.js      ← og.png y favicons
+tools/render-assets.js      ← og.png, eye.webp y favicons
+tools/machine/              ← fuente del ojo; `npm run build` genera static/machine.js
 tools/deploy/               ← Wrangler fijado a una versión exacta (package.json + package-lock.json)
 tools/ci/                   ← zizmor (requirements.txt con hashes) y govulncheck (go.mod) fijados
 docs/                       ← GIF y captura del README
@@ -37,28 +34,27 @@ infra/main.tf               ← Terraform: proyecto de Cloudflare Pages
 .github/dependabot.yml      ← actualizaciones automáticas de dependencias
 ```
 
-El contenido está separado del diseño: para cambiar un texto o un porcentaje solo se toca `content.json`; para cambiar el color, una palabra en `theme.txt`.
+El contenido está separado del diseño: para cambiar un texto o un porcentaje solo se toca `content.json`; los colores son las variables del principio de `style.css`.
 
 ## 2. El generador (`main.go` y compañía)
 
 `go run .` hace lo siguiente:
 
 1. Lee `content.json`, con cada texto en español e inglés.
-2. Calcula la geometría del disco: un sector por sección (ahora dos de 180°), los arcos para el texto curvado, las marcas del borde y los radios del iris.
-3. Rellena la plantilla HTML. Cada texto se escribe dos veces (`data-lang="es"` y `data-lang="en"`) y los iconos SVG se insertan en línea.
-4. Escribe en `dist/`: `index.html`, `style.css`, `app.js`, `theme.css` (colores del tema elegido) y `_headers` (seguridad).
-5. Calcula el hash SHA-256 del script en línea del HTML y lo añade a la Content-Security-Policy, de modo que el navegador solo ejecuta ese script y ninguno inyectado.
+2. Rellena la plantilla HTML. Cada texto se escribe dos veces (`data-lang="es"` y `data-lang="en"`) y los iconos SVG se insertan en línea.
+3. Escribe en `dist/`: `index.html`, `style.css`, `app.js`, `machine.js` y `_headers` (seguridad).
+4. Calcula el hash SHA-256 del script en línea del HTML y lo añade a la Content-Security-Policy, de modo que el navegador solo ejecuta ese script y ninguno inyectado.
 
 El resultado es una web estática: archivos fijos, sin servidor ni base de datos.
 
 ## 3. En el navegador (`app.js`)
 
 - **Idioma:** el HTML trae los dos idiomas y el CSS oculta uno según `<html lang>`. Por defecto, inglés; el botón cambia y el navegador lo recuerda.
-- **Ojo:** el movimiento del ratón o un toque fija una posición objetivo para el iris; en cada fotograma el iris avanza un 16 % hacia ella (movimiento suave). El párpado recorta el iris. Parpadeo cada 6 s con CSS. Con "reducir movimiento" activado, el iris sigue al puntero sin interpolación.
-- **Disco:** pulsar un sector, un botón o arrastrar el anillo lo gira por el camino más corto hasta dejar arriba la sección elegida y muestra su bloque de experiencia.
+- **Ojo (`machine.js`):** un único canvas fijo detrás del texto. Geometría y texturas (venas, fibras, iris) se calculan en el navegador; no hay modelo ni imagen que descargar. El ojo sigue al puntero, la pupila se abre al acercarse y los músculos se recalculan en cada fotograma para seguir unidos al globo. Solo se dibuja con la portada o Babylonia en pantalla, y baja la resolución si el equipo no da más de sí.
+- **Disco:** anillo de acero alrededor del ojo con una sección por sector. Se arrastra o se toca, y la de arriba es la elegida. Comparte estado con los botones de la portada y las pestañas de experiencia (`choose` en `app.js`), que son la vía accesible por teclado.
+- **Babylonia:** la posición del scroll es el único estado. Primero desmonta el ojo y luego recorre las nueve piezas de `Lab.Layers`, en el mismo orden que las partes de `machine.js` (del párpado al nervio). Pulsar una pieza o una parte del ojo hace scroll hasta su sitio.
+- **Sin WebGL, con ahorro de datos o si el controlador gráfico falla:** aparece `eye.webp` y las piezas pasan a ser una lista. El motivo queda en `<html data-no3d>`. Con "reducir movimiento", nada se mueve solo, pero el ojo responde al puntero y al scroll.
 - **Barras:** se rellenan con animación al entrar en pantalla.
-- **Arranque (v2):** la primera visita de cada sesión empieza con solo el prompt; se escribe `./AlexDBdevopsCV.sh`, aparece un botón `↵ Enter` (o arranca solo a los 3 s) y el CV se va mostrando por partes hasta `finish in 3.3s`. Cualquier tecla o clic lo salta; si el JavaScript fallara, todo aparece a los 7 s.
-- **Cartel:** `echo` con BIENVENIDOS / WELCOME dibujado por Go como SVG de píxeles, con líneas de barrido y brillo.
 - **Pie:** commit y fecha reales del build.
 
 ## 4. Infraestructura (`infra/main.tf`)

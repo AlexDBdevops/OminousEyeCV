@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-//go:embed templates/*.tmpl static/* content/*.json content/themes/*.json content/theme.txt content/variant.txt
+//go:embed templates/*.tmpl static/* content/*.json
 var fsys embed.FS
 
 const out = "dist"
@@ -33,16 +33,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	layoutSectors(c.Sectors)
-	variant, err := setting("VARIANT", "content/variant.txt")
-	if err != nil {
-		return err
-	}
-	theme, err := setting("THEME", "content/theme.txt")
-	if err != nil {
-		return err
-	}
-	v := View{C: c, Disc: buildDisc(len(c.Sectors)), B: buildInfo(variant)}
+	v := View{C: c, B: buildInfo()}
 
 	var page bytes.Buffer
 	if err := renderIndex(&page, v); err != nil {
@@ -52,18 +43,6 @@ func run() error {
 		return err
 	}
 	if err := write("index.html", page.Bytes()); err != nil {
-		return err
-	}
-
-	raw, err := fsys.ReadFile("content/themes/" + theme + ".json")
-	if err != nil {
-		return err
-	}
-	css, err := themeCSS(raw)
-	if err != nil {
-		return err
-	}
-	if err := write("theme.css", []byte(css)); err != nil {
 		return err
 	}
 
@@ -85,7 +64,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	for _, n := range []string{"style.css", "variant-" + variant + ".css", "app.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.png"} {
+	for _, n := range []string{"style.css", "app.js", "machine.js", "eye.webp", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.png"} {
 		if err := copyStatic("static/"+n, n); err != nil {
 			return err
 		}
@@ -94,7 +73,7 @@ func run() error {
 }
 
 // buildInfo returns the short commit (GITHUB_SHA in CI, git locally) and today's date.
-func buildInfo(variant string) BuildInfo {
+func buildInfo() BuildInfo {
 	sha := os.Getenv("GITHUB_SHA")
 	if sha == "" {
 		if b, err := exec.Command("git", "rev-parse", "HEAD").Output(); err == nil {
@@ -106,16 +85,7 @@ func buildInfo(variant string) BuildInfo {
 	if len(sha) > 7 {
 		sha = sha[:7]
 	}
-	return BuildInfo{SHA: sha, Date: time.Now().UTC().Format("2006-01-02"), Variant: variant}
-}
-
-// setting reads an environment override or, if unset, a one-word file under content/.
-func setting(env, file string) (string, error) {
-	if v := strings.TrimSpace(os.Getenv(env)); v != "" {
-		return v, nil
-	}
-	b, err := fsys.ReadFile(file)
-	return strings.TrimSpace(string(b)), err
+	return BuildInfo{SHA: sha, Date: time.Now().UTC().Format("2006-01-02")}
 }
 
 func envOr(k, def string) string {

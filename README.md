@@ -7,7 +7,7 @@ My CV as a website: **https://alejandro-diaz-benjumea.pages.dev**
 
 A bilingual (EN/ES) static site generated with Go, deployed to Cloudflare Pages with Terraform and GitHub Actions. Hosting cost: €0.
 
-![Boot sequence](docs/boot.gif)
+![The eye of flesh and steel on the home page](docs/screenshot.png)
 
 ## How it works
 
@@ -34,6 +34,7 @@ flowchart LR
 | Piece | Why |
 |---|---|
 | **Go** static generator (`html/template`, `embed`) | One binary, no runtime dependencies, output is plain files. |
+| **three.js** | The eye is generated from code, so there is no 3D model to download. Bundled with esbuild and self-hosted. |
 | **Cloudflare Pages** | Free static hosting with global CDN and DDoS protection included; static traffic is never billed. Chosen over AWS (S3 + CloudFront) for guaranteed zero cost. |
 | **Terraform** + **HCP Terraform** | The Pages project is infrastructure as code; remote state with locking and history. |
 | **GitHub Actions** | CI/CD with actions pinned by SHA, read-only token and no persisted credentials. |
@@ -44,34 +45,34 @@ Security: strict Content-Security-Policy (inline scripts allowed only by SHA-256
 ## Run locally
 
 ```sh
-go run .            # builds dist/  (THEME=red go run . for the alternative theme)
+go run .            # builds dist/
 go test ./...       # generator tests
-TITLE="CV" tools/build_single.sh cyan "$PWD/single.html" a   # single self-contained HTML file
-go run . && NODE_PATH=$(npm root -g) node tools/render-assets.js   # regenerate og.png and favicons (Playwright)
+cd tools/machine && npm ci && npm run build   # only after editing machine.js: rebuilds static/machine.js
+node tools/render-assets.js   # regenerates og.png, eye.webp and favicons (see the header of the file)
 ```
 
 ## Layout
 
 ```
-content/content.json     all text (EN/ES), experience, skills and levels
-content/theme.txt        active theme · content/themes/*.json colours
-content/variant.txt      design variant (a = console style)
+content/content.json     all text (EN/ES), experience, Babylonia (the homelab), skills and levels
 templates/               HTML template
 static/                  CSS, JS, icons, fonts, security headers template
+static/machine.js        built file: the 3D eye plus three.js (source in tools/machine)
 main.go                  build orchestration → dist/
-content.go  disc.go  render.go  headers.go  banner.go   generator pieces
+content.go  render.go  seam.go  headers.go   generator pieces
 generator_test.go        tests
 infra/                   Terraform (Cloudflare Pages project)
 .github/workflows/       deploy (CI/CD) and tag (releases)
-tools/                   single-file build, asset rendering, pinned Wrangler (deploy/) and CI security tools (ci/)
+tools/                   3D eye source (machine/), asset rendering, pinned Wrangler (deploy/) and CI security tools (ci/)
 ```
 
 More detail (in Spanish) in [ARCHITECTURE.md](ARCHITECTURE.md); release notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-- Built with the assistance of [Claude Code](https://claude.com/claude-code), which wrote much of the code under my direction and review.
+- Built with [OpenCode](https://opencode.ai), which wrote much of the code under my direction and review.
 - Icons: [Simple Icons](https://simpleicons.org) (CC0) and [Devicon](https://devicon.dev) (MIT).
-- Fonts: Syne and IBM Plex (SIL OFL 1.1).
+- Fonts: Rakkas and Atkinson Hyperlegible Next (SIL OFL 1.1).
+- 3D: [three.js](https://threejs.org) (MIT).
 
 Licensed under [MIT](LICENSE).

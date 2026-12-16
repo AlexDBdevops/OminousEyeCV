@@ -18,14 +18,13 @@ const genericIcon = `<svg class="ico ico-generic" viewBox="0 0 24 24" aria-hidde
 
 // BuildInfo is shown in the footer: the real commit and date of each deploy.
 type BuildInfo struct {
-	SHA, Date, Variant string
+	SHA, Date string
 }
 
 // View is everything the template needs.
 type View struct {
-	B    BuildInfo
-	C    Content
-	Disc Disc
+	B BuildInfo
+	C Content
 }
 
 // bilingual renders both languages; CSS shows the one matching <html lang>.
@@ -61,9 +60,10 @@ func templateFuncs(ui map[string]L) template.FuncMap {
 		"ui":     func(k string) template.HTML { return bilingual(ui[k]) },
 		"en":     func(x L) string { return x.EN },
 		"es":     func(x L) string { return x.ES },
-		"banner": bannerSVG,
+		"words":  strings.Fields,
+		"seam":   func(seed int, at, open float64) template.HTML { return seam(int64(seed), at, open) },
+		"cut":    cut,
 		"slice1": func(s string) []string { return []string{s} },
-		"cols":   func() []int { return []int{0, 1, 2} },
 		"icons": func(slugs []string) (template.HTML, error) {
 			if len(slugs) == 0 {
 				return template.HTML(genericIcon), nil

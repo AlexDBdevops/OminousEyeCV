@@ -1,46 +1,32 @@
-// Genera static/og.png (1200x630) con el estilo de la v2, y los iconos apple-touch-icon / favicon-32.
-// Uso: go run . && NODE_PATH=$(npm root -g) node tools/render-assets.js
-const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
-const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist');
-(async()=>{
-  const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-  const svg=html.match(/<svg id="art"[\s\S]*?<\/svg>/)[0];
-  const banner=html.match(/<div class="banner bt" data-lang="es">([\s\S]*?)<\/div>/)[1];
-  const og=`<!doctype html><html lang="es"><head><meta charset="utf-8">
-<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="variant-a.css">
-<style>
-html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body.v-a{display:grid;grid-template-columns:540px 1fr;align-items:center;gap:28px;padding:0 56px 0 36px;box-sizing:border-box;
- background:radial-gradient(ellipse at 22% 50%,var(--bg2) 0,var(--bg) 72%)}
-#art{width:540px!important;height:540px!important;overflow:visible}
-#eyeball{animation:none}
-.t{min-width:0;display:grid;gap:10px}
-.p{font-family:var(--mono);font-size:19px;color:var(--bone)}.p span{color:var(--a)}
-.t h1{font-family:var(--display);font-weight:800;font-size:58px;line-height:.95;letter-spacing:-.02em;margin:6px 0 0;color:var(--bone)}
-.r{font-family:var(--mono);font-size:20px;color:var(--a3)}
-.e{font-family:var(--mono);font-size:17px;color:var(--bone);margin-top:6px}.e span{color:var(--a)}
-.b{color:var(--a3)}.b svg{display:block;width:100%;height:auto;fill:currentColor;filter:blur(.35px) drop-shadow(0 0 3px color-mix(in srgb,var(--a3) 70%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--a3) 40%,transparent))}
-.k{font-family:var(--mono);font-size:18px;color:var(--bone);opacity:.85;margin-top:4px}
-.u{font-family:var(--mono);font-size:18px;color:var(--mut)}
-</style></head><body class="v-a">${svg}
-<div class="t"><div class="p"><span>alejandro@ops:~$</span> ./AlexDBdevopsCV.sh</div>
-<h1>Alejandro<br>Díaz Benjumea</h1><div class="r">&gt; sysadmin · devops</div>
-<div class="e"><span>alejandro@ops:~$</span> echo "\\: I E N V E N | DOS"</div><div class="b">${banner}</div>
-<div class="k">Linux · Docker · Kubernetes · GitOps</div><div class="u">alejandro-diaz-benjumea.pages.dev</div></div></body></html>`;
-  const tmp=path.join(dist,'_og.html');fs.writeFileSync(tmp,og);
-  const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
-  const p=await b.newPage({viewport:{width:1200,height:630}});
-  await p.goto('file://'+tmp);await p.evaluate(()=>document.fonts.ready);
-  await p.evaluate(()=>{const d=document.getElementById('disc');d.style.transition='none';d.style.transform='rotate(-90deg)';
-    document.querySelectorAll('.sector')[0].classList.add('on');document.getElementById('iris').setAttribute('transform','translate(30 6)')});
-  await p.waitForTimeout(300);
-  await p.screenshot({path:path.join(root,'static/og.png')});
-  fs.unlinkSync(tmp);
-  const fav=fs.readFileSync(path.join(root,'static/favicon.svg'),'utf8');
-  for(const [n,s] of [['apple-touch-icon.png',180],['favicon-32.png',32]]){
-    const q=await b.newPage({viewport:{width:s,height:s}});
-    await q.setContent(`<html><body style="margin:0;background:#07060d">${fav.replace('<svg ','<svg width="'+s+'" height="'+s+'" ')}</body></html>`);
-    await q.screenshot({path:path.join(root,'static',n)});
-  }
-  await b.close();console.log('ok');
+// Genera static/og.png (1200x630) y static/eye.webp (el ojo sin 3D) a partir de la propia portada, y los iconos apple-touch-icon / favicon-32.
+// Sin dependencias: habla con un Chromium ya abierto por su puerto de depuración.
+// Uso: chromium --headless=new --remote-debugging-port=9333 &
+//      go run . && python3 -m http.server -d dist 8099 &
+//      node tools/render-assets.js
+const fs = require('fs'), path = require('path');
+const chrome = process.env.CHROME || 'http://127.0.0.1:9333', site = process.env.SITE || 'http://127.0.0.1:8099/';
+const dir = path.resolve(__dirname, '../static'), wait = ms => new Promise(r => setTimeout(r, ms));
+async function shot(file, width, height, url, css, ms, clip) {
+  const tab = await (await fetch(`${chrome}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(tab.webSocketDebuggerUrl), open = {};
+  let id = 0;
+  await new Promise(r => { ws.onopen = r });
+  ws.onmessage = e => { const d = JSON.parse(e.data); if (open[d.id]) open[d.id](d.result) };
+  const call = (method, params) => new Promise(r => { open[++id] = r; ws.send(JSON.stringify({ id, method, params })) });
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await call('Page.navigate', { url });
+  await wait(ms);
+  await call('Runtime.evaluate', { expression: `document.documentElement.lang='en';document.documentElement.insertAdjacentHTML('beforeend',${JSON.stringify(`<style>${css}</style>`)})` });
+  await wait(300);
+  const { data } = await call('Page.captureScreenshot', clip ? { format: 'webp', quality: 82, clip } : { format: 'png' });
+  fs.writeFileSync(path.join(dir, file), Buffer.from(data, 'base64'));
+  await fetch(`${chrome}/json/close/${tab.id}`);
+}
+(async () => {
+  await shot('og.png', 1200, 630, site, '::-webkit-scrollbar,.top,.go{display:none}', 8000);
+  await shot('eye.webp', 1440, 900, site, '::-webkit-scrollbar,.top,.hero>*{visibility:hidden}', 8000, { x: 690, y: 60, width: 750, height: 780, scale: 1.2 });
+  const icon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'favicon.svg')).toString('base64');
+  const page = p => 'data:text/html,' + encodeURIComponent(`<body style="margin:0;background:#110c0c"><img src="${icon}" style="position:fixed;inset:${p}%;width:${100 - 2 * p}%">`);
+  await shot('apple-touch-icon.png', 180, 180, page(12), '', 500);
+  await shot('favicon-32.png', 32, 32, page(0), '', 500);
 })();
