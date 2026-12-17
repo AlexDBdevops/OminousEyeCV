@@ -1,5 +1,36 @@
 const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, compact = matchMedia('(max-width: 860px)');
+const bootStarted = Number(root.dataset.bootStarted) || performance.now(), boot = $('#bootloader'), bootFill = $('#boot-progress'), bootPercent = $('#boot-percent'), bootMeter = $('.boot-meter'), bootLabel = $('#boot-label');
+const bootCopy = [
+  ['Waking the eye', 'Despertando el ojo'],
+  ['Weaving the signal', 'Trazando la señal'],
+  ['Building the iris', 'Construyendo el iris'],
+  ['Calibrating focus', 'Calibrando el enfoque'],
+  ['Eye online', 'Ojo en línea'],
+];
+let bootTarget = 8, bootValue = 0;
+const bootText = index => { bootLabel.textContent = bootCopy[index][root.lang === 'es' ? 1 : 0] };
+const paintBoot = () => {
+  bootValue += (bootTarget - bootValue) * 0.045;
+  const value = Math.min(99, Math.floor(bootValue));
+  bootFill.style.width = `${value}%`; bootPercent.textContent = `${String(value).padStart(2, '0')}%`;
+  bootMeter.setAttribute('aria-valuenow', value);
+  if (root.classList.contains('booting')) requestAnimationFrame(paintBoot);
+};
+requestAnimationFrame(paintBoot);
+const bootStage = index => { bootTarget = [18, 38, 67, 91, 100][index]; bootText(index) };
+let bootFinished = false;
+async function finishBoot() {
+  if (bootFinished) return;
+  bootFinished = true; bootStage(4);
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, 1150 - (performance.now() - bootStarted))));
+  bootValue = 100; bootFill.style.width = '100%'; bootPercent.textContent = '100%'; bootMeter.setAttribute('aria-valuenow', 100);
+  requestAnimationFrame(() => {
+    boot.classList.add('leaving');
+    root.classList.remove('booting');
+    setTimeout(() => boot.remove(), 900);
+  });
+}
 
 // Background
 import('./pcb.js').then(m => m.board($('#still-board'), $('#rain'), reducedMotion));
@@ -103,8 +134,11 @@ function flat(why) {
 try {
   if (navigator.connection?.saveData) throw new Error('data saver');
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL 2');
+  bootStage(1);
   const [{ mount }] = await Promise.all([import('./machine.js'), document.fonts.load('400 176px Rakkas').catch(() => {})]);
+  bootStage(2);
   machine = await mount(canvas, { dial: { surface: $('#dial'), names: picks.map(b => b.firstElementChild.textContent), select: choose }, view, reducedMotion, surface: $('#view'), pick: goTo, lost: () => flat('context lost'), back: () => location.reload() });
+  bootStage(3);
   machine.turn(chosen);
   canvas.classList.add('ready');
   // Draw only while the hero or Babylonia is on screen
@@ -112,6 +146,8 @@ try {
   const io = new IntersectionObserver(es => { es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target)); update() });
   [hero, track].forEach(e => io.observe(e));
   document.addEventListener('visibilitychange', update);
+  await finishBoot();
 } catch (e) {
   flat(e.message);
+  await finishBoot();
 }

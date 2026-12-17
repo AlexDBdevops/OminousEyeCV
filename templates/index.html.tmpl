@@ -25,9 +25,24 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/rakkas.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>var d=document.documentElement;d.classList.add('js');try{d.lang=localStorage.getItem('lang')==='es'?'es':'en'}catch(e){}</script>
+<script>var d=document.documentElement;d.classList.add('js','booting');d.dataset.bootStarted=performance.now();try{d.lang=localStorage.getItem('lang')==='es'?'es':'en'}catch(e){}</script>
 </head>
 <body>
+<div class="bootloader" id="bootloader" role="status" aria-live="polite" aria-label="Loading the eye / Cargando el ojo">
+  <div class="boot-card">
+    <div class="boot-eye" aria-hidden="true">
+      <i class="boot-orbit orbit-a"></i><i class="boot-orbit orbit-b"></i>
+      <i class="boot-iris"><i class="boot-pupil"></i><i class="boot-glint"></i></i>
+      <i class="boot-scan"></i>
+    </div>
+    <p class="boot-kicker"><span class="boot-live"></span><span data-lang="en">INITIALIZING VISUAL SYSTEM</span><span data-lang="es">INICIANDO SISTEMA VISUAL</span></p>
+    <p class="boot-label" id="boot-label"><span data-lang="en">Waking the eye</span><span data-lang="es">Despertando el ojo</span></p>
+    <div class="boot-meter" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <i id="boot-progress"></i>
+    </div>
+    <div class="boot-meta"><span>OMINOUS / 3D</span><span id="boot-percent">00%</span></div>
+  </div>
+</div>
 <header class="top">
   <nav aria-label="Sections">
     <a href="#experience">{{ui "experience"}}</a>
