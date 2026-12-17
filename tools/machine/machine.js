@@ -59,6 +59,22 @@ const retinaMap = () => paint(1024, 512, (g, w, h) => {
   for (let i = 0; i < 26; i++) vessels(g, w, i / 26 * w, h * 0.97, -Math.PI / 2 + rnd(0.3, -0.3), rnd(7, 3), 80, i % 2 ? 'rgba(74,6,10,.9)' : 'rgba(150,20,18,.9)');
 });
 
+const pcbMap = () => paint(1024, 512, (g, w, h) => {
+  g.strokeStyle = 'rgba(116, 78, 190, .7)';
+  g.fillStyle = 'rgba(174, 123, 236, .8)';
+  g.lineWidth = 3;
+  for (let x = 20; x < w; x += 128) {
+    const y = 32 + (Math.floor(x / 128) % 3) * 32;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, y); g.lineTo(x + 48, y + 40);
+    g.lineTo(x + 48, y + 120); g.lineTo(x + 96, y + 168); g.lineTo(x + 96, h);
+    g.stroke();
+    for (const [px, py] of [[x, y], [x + 48, y + 120], [x + 96, y + 168]]) {
+      g.beginPath(); g.arc(px, py, 7, 0, TAU); g.fill();
+      g.beginPath(); g.arc(px, py, 13, 0, TAU); g.stroke();
+    }
+  }
+}, false);
+
 // Fibres along y: muscle, tendon, nerve
 const fibreMap = (base, tones, tendon, srgb = true) => paint(512, 1024, (g, w, h) => {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -235,12 +251,14 @@ export async function mount(canvas, opts) {
 
   /* sclera: six sectors stapled together, one of them replaced with steel */
   const white = new MeshPhysicalMaterial({ map: whiteMap, vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.09, side: DoubleSide });
+  const pcb = new MeshBasicMaterial({ map: pcbMap(), transparent: true, opacity: 0.42, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const OPEN = 0.46, sectors = [];
   const plateSteel = steel({ roughness: 0.38, vertexColors: true, side: DoubleSide }), bolt = dark(), staple = steel();
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * TAU + 0.5, b = a + TAU / 6, mid = (a + b) / 2, implant = i === 1;
     const s = new Group(); sclera.g.add(s); sectors.push({ s, dir: V(Math.cos(mid), Math.sin(mid), 0) });
     add(s, shell(implant ? 1.012 : 1, OPEN, 2.72, a + 0.006, b - 0.006, implant ? 0.07 : 0.06, { inner: implant ? [0.25, 0.25, 0.25] : [0.5, 0.08, 0.07] }), implant ? plateSteel : white);
+    add(s, shell(implant ? 1.022 : 1.01, OPEN, 2.72, a + 0.006, b - 0.006, 0.008), pcb);
     if (!implant) continue;
     const on = (t, p, r = 1.02) => V(r * Math.sin(t) * Math.cos(p), r * Math.sin(t) * Math.sin(p), r * Math.cos(t));
     for (const t of [0.6, 0.95, 1.3, 1.65]) for (const p of [a + 0.13, b - 0.13]) {

@@ -842,26 +842,6 @@
   },
   "Layers": [
    {
-    "ID": "kopia",
-    "Name": "Kopia",
-    "Job": {
-     "ES": "Las copias",
-     "EN": "Backups"
-    },
-    "Text": {
-     "ES": "Cierra y protege. Las copias salen cifradas de cada equipo, sin repetir lo que ya está guardado.",
-     "EN": "It shuts and protects. Backups leave each machine encrypted, without storing the same data twice."
-    },
-    "Instead": "Veeam",
-    "Licence": "Apache-2.0",
-    "Running": false,
-    "Icons": [],
-    "Part": {
-     "ES": "El párpado",
-     "EN": "The eyelid"
-    }
-   },
-   {
     "ID": "wireguard",
     "Name": "WireGuard",
     "Job": {
@@ -877,6 +857,29 @@
     "Running": false,
     "Icons": [
      "wireguard"
+    ],
+    "Part": {
+     "ES": "El párpado",
+     "EN": "The eyelid"
+    }
+   },
+   {
+    "ID": "grafana",
+    "Name": "Prometheus + Grafana",
+    "Job": {
+     "ES": "La vigilancia",
+     "EN": "Monitoring"
+    },
+    "Text": {
+     "ES": "Métricas de los equipos Linux y Windows en un mismo panel.",
+     "EN": "Metrics from the Linux and Windows machines on one dashboard."
+    },
+    "Instead": "Datadog",
+    "Licence": "Apache-2.0, AGPL-3.0",
+    "Running": true,
+    "Icons": [
+     "prometheus",
+     "grafana"
     ],
     "Part": {
      "ES": "La córnea",
@@ -950,22 +953,21 @@
     }
    },
    {
-    "ID": "grafana",
-    "Name": "Prometheus + Grafana",
+    "ID": "kopia",
+    "Name": "Kopia",
     "Job": {
-     "ES": "La vigilancia",
-     "EN": "Monitoring"
+     "ES": "Las copias",
+     "EN": "Backups"
     },
     "Text": {
-     "ES": "Métricas de los equipos Linux y Windows en un mismo panel.",
-     "EN": "Metrics from the Linux and Windows machines on one dashboard."
+     "ES": "Cierra y protege. Las copias salen cifradas de cada equipo, sin repetir lo que ya está guardado.",
+     "EN": "It shuts and protects. Backups leave each machine encrypted, without storing the same data twice."
     },
-    "Instead": "Datadog",
-    "Licence": "Apache-2.0, AGPL-3.0",
-    "Running": true,
+    "Instead": "Veeam",
+    "Licence": "Apache-2.0",
+    "Running": false,
     "Icons": [
-     "prometheus",
-     "grafana"
+     "kopia"
     ],
     "Part": {
      "ES": "La retina",

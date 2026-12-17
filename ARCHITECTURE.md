@@ -1,103 +1,103 @@
-# OminousEyeCV · Cómo funciona
+# OminousEyeCV · How it works
 
-CV web de Alejandro Díaz Benjumea: **https://alejandro-diaz-benjumea.pages.dev**
+Alejandro Díaz Benjumea's web CV: **https://alejandro-diaz-benjumea.pages.dev**
 
-Generador estático en Go, publicado en Cloudflare Pages, con la infraestructura en Terraform (estado en HCP Terraform) y CI/CD en GitHub Actions. Coste de alojamiento: 0.
+Static site generator in Go, published on Cloudflare Pages, with infrastructure in Terraform (state in HCP Terraform) and CI/CD in GitHub Actions. Hosting cost: 0.
 
-## 1. Estructura del repositorio
+## 1. Repository structure
 
 ```
-content/content.json        ← todo el texto: experiencia, certificaciones, barras de nivel, "cómo está hecha"
-templates/index.html.tmpl   ← estructura HTML de la página
-static/style.css            ← diseño
-static/app.js               ← idioma, pestañas, barras y posición del ojo según el scroll
-static/pcb.js               ← fondo: placa de circuito que cae como el código de Matrix
-static/machine.js           ← el ojo en 3D con three.js (compilado; la fuente está en tools/machine)
-static/headers.txt          ← cabeceras de seguridad (plantilla de _headers)
-static/icons/*.svg          ← iconos de tecnologías (Simple Icons CC0, Devicon MIT y propios)
-static/fonts/               ← fuentes autoalojadas (Rakkas, Atkinson Hyperlegible Next, OFL)
-main.go                     ← generador: orquesta el build y escribe dist/
-content.go                  ← tipos de content.json y su carga
-render.go                   ← plantilla HTML, funciones e iconos en línea
-seam.go                     ← cortes entre secciones (heridas grapadas en SVG) y títulos rajados
-headers.go                  ← hashes CSP de los scripts, _headers
-generator_test.go           ← tests del generador (go test ./...)
-tools/render-assets.js      ← og.png, eye.webp y favicons
-tools/machine/              ← fuente del ojo; `npm run build` genera static/machine.js
-tools/deploy/               ← Wrangler fijado a una versión exacta (package.json + package-lock.json)
-tools/ci/                   ← zizmor (requirements.txt con hashes) y govulncheck (go.mod) fijados
-docs/                       ← GIF y captura del README
-VERSION                     ← versión publicada (v3, v3.1, v3.1.1…)
-LICENSE                     ← MIT (fuentes OFL, iconos CC0/MIT)
-infra/main.tf               ← Terraform: proyecto de Cloudflare Pages
-.github/workflows/deploy.yml← CI/CD
-.github/workflows/tag.yml   ← crea la etiqueta de versión cuando cambia VERSION en main
-.github/dependabot.yml      ← actualizaciones automáticas de dependencias
+content/content.json         ← all text: experience, certifications, skill levels, “how it’s built”
+templates/index.html.tmpl    ← page HTML structure
+static/style.css             ← design
+static/app.js                ← language, tabs, skill bars and eye position on scroll
+static/pcb.js                ← background: circuit board traces falling like Matrix code
+static/machine.js            ← 3D eye with three.js (compiled; source in tools/machine)
+static/headers.txt           ← security headers (_headers template)
+static/icons/*.svg           ← technology icons (Simple Icons CC0, Devicon MIT and custom)
+static/fonts/                ← self-hosted fonts (Rakkas, Atkinson Hyperlegible Next, OFL)
+main.go                      ← generator: coordinates the build and writes dist/
+content.go                   ← content.json types and loading
+render.go                    ← HTML template, helpers and inline icons
+seam.go                      ← section breaks (stitched wounds in SVG) and cut titles
+headers.go                   ← CSP script hashes and _headers
+generator_test.go            ← generator tests (go test ./...)
+tools/render-assets.js       ← og.png, eye.webp and favicons
+tools/machine/               ← eye source; `npm run build` generates static/machine.js
+tools/deploy/                ← Wrangler pinned to an exact version (package.json + package-lock.json)
+tools/ci/                    ← zizmor (hashed requirements.txt) and govulncheck (go.mod) pinned versions
+docs/                        ← GIF and README screenshot
+VERSION                      ← release version (v3, v3.1, v3.1.1…)
+LICENSE                      ← MIT (OFL fonts, CC0/MIT icons)
+infra/main.tf                ← Terraform: Cloudflare Pages project
+.github/workflows/deploy.yml ← CI/CD
+.github/workflows/tag.yml    ← creates a version tag when VERSION changes on main
+.github/dependabot.yml       ← automatic dependency updates
 ```
 
-El contenido está separado del diseño: para cambiar un texto o un porcentaje solo se toca `content.json`; los colores son las variables del principio de `style.css`.
+Content is separate from design: to change text or a percentage, edit only `content.json`; colours are the variables at the top of `style.css`.
 
-## 2. El generador (`main.go` y compañía)
+## 2. The generator (`main.go` and related files)
 
-`go run .` hace lo siguiente:
+`go run .` does the following:
 
-1. Lee `content.json`, con cada texto en español e inglés.
-2. Rellena la plantilla HTML. Cada texto se escribe dos veces (`data-lang="es"` y `data-lang="en"`) y los iconos SVG se insertan en línea.
-3. Escribe en `dist/`: `index.html`, `style.css`, `app.js`, `machine.js` y `_headers` (seguridad).
-4. Calcula el hash SHA-256 del script en línea del HTML y lo añade a la Content-Security-Policy, de modo que el navegador solo ejecuta ese script y ninguno inyectado.
+1. Reads `content.json`, with each text in English and Spanish.
+2. Fills the HTML template. Each string is emitted twice (`data-lang="en"` and `data-lang="es"`) and SVG icons are inlined.
+3. Writes `index.html`, `style.css`, `app.js`, `machine.js` and `_headers` (security) to `dist/`.
+4. Calculates the SHA-256 hash of the inline HTML script and adds it to the Content-Security-Policy, so the browser runs only that script and no injected scripts.
 
-El resultado es una web estática: archivos fijos, sin servidor ni base de datos.
+The result is a static website: fixed files, no server or database.
 
-## 3. En el navegador (`app.js`)
+## 3. In the browser (`app.js`)
 
-- **Idioma:** el HTML trae los dos idiomas y el CSS oculta uno según `<html lang>`. Por defecto, inglés; el botón cambia y el navegador lo recuerda.
-- **Ojo (`machine.js`):** un único canvas fijo detrás del texto. Geometría y texturas (venas, fibras, iris) se calculan en el navegador; no hay modelo ni imagen que descargar. El ojo sigue al puntero, la pupila se abre al acercarse y los músculos se recalculan en cada fotograma para seguir unidos al globo. Solo se dibuja con la portada o Babylonia en pantalla, y baja la resolución si el equipo no da más de sí.
-- **Disco:** anillo de acero alrededor del ojo con una sección por sector. Se arrastra o se toca, y la de arriba es la elegida. Comparte estado con los botones de la portada y las pestañas de experiencia (`choose` en `app.js`), que son la vía accesible por teclado.
-- **Babylonia:** la posición del scroll es el único estado. Primero desmonta el ojo y luego recorre las nueve piezas de `Lab.Layers`, en el mismo orden que las partes de `machine.js` (del párpado al nervio). Pulsar una pieza o una parte del ojo hace scroll hasta su sitio.
-- **Sin WebGL, con ahorro de datos o si el controlador gráfico falla:** aparece `eye.webp` y las piezas pasan a ser una lista. El motivo queda en `<html data-no3d>`. Con "reducir movimiento", nada se mueve solo, pero el ojo responde al puntero y al scroll.
-- **Fondo (`pcb.js`):** dos canvas. Uno lleva las pistas, dibujadas una vez, y se desplaza a menor velocidad que el texto; en el otro caen los pulsos, que avanzan con el scroll y, si se admite movimiento, también solos. La semilla es fija. Las secciones son transparentes y el canvas del ojo se recorta a la suya.
-- **Barras:** se rellenan con animación al entrar en pantalla.
-- **Pie:** commit y fecha reales del build.
+- **Language:** the HTML includes both languages and CSS hides one according to `<html lang>`. English is the default; the button switches languages and the browser remembers the choice.
+- **Eye (`machine.js`):** one fixed canvas behind the text. Geometry and textures (vessels, fibres, iris) are generated in the browser; no model or image needs to be downloaded. The eye follows the pointer, the pupil opens as the pointer approaches, and the muscles are recalculated each frame to stay attached to the globe. It is rendered only while the hero or Babylonia is on screen, and resolution is reduced if the device struggles.
+- **Dial:** a steel ring around the eye, with one section per page area. It can be dragged or touched; the top section is selected. It shares state with the hero buttons and experience tabs (`choose` in `app.js`), which are the keyboard-accessible alternative.
+- **Babylonia:** scroll position is the only state. It first takes the eye apart, then moves through the nine `Lab.Layers` pieces in the same order as `machine.js` (eyelid to optic nerve). Selecting a card or eye part scrolls to its position.
+- **Without WebGL, with data saving enabled, or if the graphics driver fails:** `eye.webp` is shown and the pieces become a list. The reason is stored in `<html data-no3d>`. With reduced motion enabled, nothing moves on its own, but the eye still responds to pointer and scroll.
+- **Background (`pcb.js`):** two canvases. One contains the traces, drawn once, and moves more slowly than the text; the other holds pulses that advance with scrolling and, when motion is allowed, move on their own too. The random seed is fixed. Sections are transparent and the eye canvas is clipped to its own section.
+- **Skill bars:** fill with animation when they enter the viewport.
+- **Footer:** actual build commit and date.
 
-## 4. Infraestructura (`infra/main.tf`)
+## 4. Infrastructure (`infra/main.tf`)
 
-Terraform gestiona el proyecto de Cloudflare Pages `alejandro-diaz-benjumea` (que da el dominio `.pages.dev`). El estado se guarda en HCP Terraform, workspace `ominous-eye-cv`, en modo de ejecución **Local**: Terraform se ejecuta en GitHub Actions y HCP solo guarda y bloquea el estado. Cambiar el nombre del proyecto en Terraform sustituye el proyecto (borra el antiguo y crea el nuevo).
+Terraform manages the Cloudflare Pages project `alejandro-diaz-benjumea` (which provides the `.pages.dev` domain). State is stored in HCP Terraform, workspace `ominous-eye-cv`, in **Local** execution mode: Terraform runs in GitHub Actions and HCP only stores and locks state. Renaming the project in Terraform replaces it (deletes the old project and creates a new one).
 
-**Terraform vs HCP Terraform:** Terraform es la herramienta que compara el código con lo que existe en Cloudflare y aplica los cambios. HCP Terraform es el servicio que guarda el archivo de estado de forma remota, lo bloquea durante cada ejecución y conserva su historial.
+**Terraform vs HCP Terraform:** Terraform compares the code with what exists in Cloudflare and applies changes. HCP Terraform is the service that stores the state file remotely, locks it during each run and keeps its history.
 
 ## 5. CI/CD (`.github/workflows/deploy.yml`)
 
-Se lanza con cualquier push (a `main` o a otra rama) o a mano (Actions → deploy → Run workflow):
+Runs on every push (to `main` or another branch), or manually (Actions → deploy → Run workflow):
 
-1. **Checkout y Go.**
-2. **Calidad:** `gofmt` (formato), `go vet` y `go test`. Si algo falla, se para y la web no cambia.
-   **Seguridad:** `zizmor` revisa los workflows (inyecciones, permisos, acciones sin fijar) y `govulncheck` busca vulnerabilidades conocidas que afecten al generador. Las dos herramientas tienen la versión y los hashes fijados en `tools/ci`.
-3. **Compilar:** `go run .` genera `dist/`.
-4. **Comprobar credenciales:** si falta algún secreto, solo compila.
+1. **Checkout and Go.**
+2. **Quality:** `gofmt` (formatting), `go vet` and `go test`. If anything fails, the workflow stops and the site is unchanged.
+   **Security:** `zizmor` audits workflows (injection, permissions, unpinned actions) and `govulncheck` checks for known vulnerabilities affecting the generator. Both tools have pinned versions and hashes in `tools/ci`.
+3. **Build:** `go run .` generates `dist/`.
+4. **Check credentials:** if a secret is missing, it only builds.
 5. **Terraform init + fmt + validate.**
-6. **Otras ramas:** `terraform plan` (muestra qué cambiaría, sin tocar nada). **main:** `terraform apply`.
-7. **Wrangler** (CLI de Cloudflare) sube `dist/` al proyecto de Pages: a producción en `main` y, en cualquier otra rama, a una URL de vista previa propia (`<rama>.alejandro-diaz-benjumea.pages.dev`). No hace falta abrir un pull request.
-8. **Redirección `www`:** en `main` se despliega también una rama `www` que solo contiene un `_redirects` con un 301 a la dirección principal, porque en `pages.dev` el prefijo `www.` se interpreta como nombre de rama.
-9. **Limpieza (`cleanup.yml`, llamado como último job de `deploy.yml`):** tras cada despliegue, al borrar una rama o a mano, `tools/cleanup-deployments.sh` borra con la API de Cloudflare los despliegues que sobran: deja los 3 últimos de producción (para poder volver atrás), el último de `www` y el de cada rama que siga existiendo. Al borrar la rama de una prueba, su vista previa desaparece sola.
+6. **Other branches:** `terraform plan` (shows proposed changes without applying them). **main:** `terraform apply`.
+7. **Wrangler** (Cloudflare CLI) uploads `dist/` to Pages: to production on `main`, and to a branch-specific preview URL (`<branch>.alejandro-diaz-benjumea.pages.dev`) on any other branch. No pull request is needed.
+8. **`www` redirect:** on `main`, a `www` branch containing only a `_redirects` file with a 301 to the primary address is also deployed, because Pages interprets the `www.` prefix as a branch name.
+9. **Cleanup (`cleanup.yml`, called as the final job of `deploy.yml`):** after each deployment, branch deletion or manual run, `tools/cleanup-deployments.sh` uses the Cloudflare API to remove surplus deployments. It keeps the three latest production deployments (for rollback), the latest `www` deployment and one deployment for every branch that still exists. Deleting a test branch removes its preview automatically.
 
-Versionado: los hitos se marcan cambiando `VERSION` en `main`; el workflow `tag` crea la etiqueta. Los cambios pequeños (una skill, un nivel, una frase) suben el último dígito (v3.2 → v3.2.1); los más grandes, el del medio (v3.2 → v3.3). Solo llevan versión los cambios en la web. Un push a `main` despliega si toca algo de la web o de su infraestructura. Si solo cambian las rutas excluidas por «Detect site changes» en `deploy.yml` (documentación, `VERSION`, `LICENSE`, `docs/`, `.gitignore`, Dependabot, los workflows `tag`/`cleanup` y ciertos ayudantes como `tools/ci/` o `tools/render-assets.js`), se ejecutan los tests pero no se despliega. `tools/machine/` y `tools/deploy/` sí activan el despliegue.
+Versioning: milestones are marked by changing `VERSION` on `main`; the `tag` workflow creates the tag. Small changes (a skill, a level, a sentence) increment the last digit (v3.2 → v3.2.1); larger changes increment the middle one (v3.2 → v3.3). Only changes to the site get a version. A push to `main` deploys if it changes site code or infrastructure. If it changes only paths excluded by “Detect site changes” in `deploy.yml` (documentation, `VERSION`, `LICENSE`, `docs/`, `.gitignore`, Dependabot, the `tag`/`cleanup` workflows and certain helpers such as `tools/ci/` or `tools/render-assets.js`), tests run but no deployment occurs. `tools/machine/` and `tools/deploy/` do trigger deployment.
 
-Configuración en GitHub (Settings → Secrets and variables → Actions):
+GitHub configuration (Settings → Secrets and variables → Actions):
 
-| Tipo | Nombre | Para qué |
+| Type | Name | Purpose |
 |---|---|---|
-| Secreto | `CLOUDFLARE_API_TOKEN` | Token con permiso solo de Cloudflare Pages: Edit |
-| Secreto | `TF_API_TOKEN` | Token de HCP Terraform para el estado |
-| Variable | `CLOUDFLARE_ACCOUNT_ID` | ID de la cuenta de Cloudflare |
-| Variable | `TF_CLOUD_ORGANIZATION` | Organización de HCP Terraform |
+| Secret | `CLOUDFLARE_API_TOKEN` | Token with Cloudflare Pages: Edit permission only |
+| Secret | `TF_API_TOKEN` | HCP Terraform token for state |
+| Variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+| Variable | `TF_CLOUD_ORGANIZATION` | HCP Terraform organization |
 
-## 6. Seguridad
+## 6. Security
 
-- Cabeceras: CSP sin `unsafe-inline` para scripts (hash calculado en el build), HSTS, `X-Frame-Options: DENY`, COOP/CORP, `Permissions-Policy` (sin cámara, micrófono, ubicación ni pagos), `nosniff`, `no-referrer`.
-- Workflow: acciones fijadas por SHA, `GITHUB_TOKEN` de solo lectura, checkout sin credenciales persistidas y tiempo límite.
-- Credenciales fuera del código, con permisos mínimos.
-- Denegación de servicio: Cloudflare filtra los ataques DDoS en todos los planes y el tráfico estático no se cobra, así que un ataque no genera coste.
+- Headers: CSP without `unsafe-inline` for scripts (hash calculated at build time), HSTS, `X-Frame-Options: DENY`, COOP/CORP, `Permissions-Policy` (no camera, microphone, location or payments), `nosniff`, `no-referrer`.
+- Workflow: actions pinned by SHA, read-only `GITHUB_TOKEN`, checkout without persisted credentials and a timeout.
+- Credentials are kept out of the code and have minimum permissions.
+- Denial of service: Cloudflare filters DDoS attacks on all plans and static traffic is not billed, so an attack does not generate a cost.
 
 ## 7. Dependabot
 
-Servicio integrado de GitHub configurado en `.github/dependabot.yml`. Cada mes revisa si hay versiones nuevas de las acciones del workflow, del proveedor de Terraform, de Wrangler (`tools/deploy`) y de zizmor y govulncheck (`tools/ci`), con un `cooldown` de 7 días: no propone una versión hasta que lleva una semana publicada, para no coger una recién comprometida antes de que se detecte. Si las hay, abre un pull request con la actualización. Su rama ejecuta el workflow (formato, tests y compilación; GitHub no da los secretos a Dependabot, así que sin despliegue), así que se puede comprobar que todo sigue funcionando antes de fusionarlo. No fusiona nada por sí solo.
+GitHub's integrated service, configured in `.github/dependabot.yml`. Every month it checks for updates to workflow actions, the Terraform provider, Wrangler (`tools/deploy`), zizmor and govulncheck (`tools/ci`), with a 7-day `cooldown`: it waits a week after a release before proposing it, reducing the chance of picking up a newly compromised version before it is detected. If updates are available, it opens a pull request. Its branch runs the workflow (formatting, tests and build; GitHub does not provide Dependabot with secrets, so there is no deployment), allowing the changes to be checked before merging. It never merges anything automatically.
