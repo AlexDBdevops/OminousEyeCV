@@ -24,7 +24,7 @@ flowchart LR
 
 - **Any other branch:** tests, build, `terraform plan` and a preview deploy on its own `<branch>.alejandro-diaz-benjumea.pages.dev` URL, no pull request needed.
 - **Merge to `main`:** `terraform apply` and production deploy.
-- **Docs-only changes** (README, docs, changelog, `VERSION`, the local helpers in `tools/`, the tag and cleanup workflows) are tested but never deployed, and they don't bump the version.
+- **Docs/maintenance-only changes** (README, architecture, changelog, `VERSION`, `LICENSE`, `docs/`, `.gitignore`, Dependabot, the tag/cleanup workflows, and selected helpers such as `tools/ci/`, `tools/render-assets.js` and `tools/cleanup-deployments.sh`) are tested but not deployed. Changes to `tools/machine/` or `tools/deploy/` do affect the site/build and do trigger deployment.
 - **Cleanup:** after each deploy (and when a branch is deleted) previews of deleted branches and all but the last 3 production deployments are deleted (`tools/cleanup-deployments.sh`).
 - **Review:** I check the preview before merging, so nothing reaches `main` unseen.
 - **Releases:** bump `VERSION` on `main` and the `tag` workflow creates the git tag. Small changes (a skill, a level, a wording) bump the last digit (v3.2 → v3.2.1); bigger ones bump the middle one (v3.2 → v3.3). Only changes to the site get a version.
