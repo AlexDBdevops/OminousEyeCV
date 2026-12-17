@@ -3,7 +3,7 @@
 // they carry bits: a ring is a 0, a filled pad is a 1. Pulses run down the traces as the page scrolls.
 // The palette is Ominous violet and plum over a black solder mask.
 const P = 15, ROWS = 96, TILE = P * ROWS; // grid pitch, and the height after which the board repeats
-const SPARE = 240, STEP = 75; // the rain is drawn beyond the window and redrawn every STEP ms, so scrolling only has to slide it
+const SPARE = 240, STEP = 1000 / 30; // pulse texture refresh; the canvases themselves track scroll on every animation frame
 const SPEED = 0.45; // the board moves slower than the text, so it reads as something behind it
 const COLOURS = {
   violet: { trace: '#221836', pad: '#35264f', pulse: '150,112,214' }, // the brand purple
@@ -54,6 +54,31 @@ function pad(g, x, y, one, colour) {
   if (one) { g.roundRect(x - 2.5, y - 4.5, 5, 9, 2); g.fill() } else { g.arc(x, y, 3.2, 0, 7); g.lineWidth = 1.5; g.stroke() }
 }
 
+function etchedTrace(g, path, metal) {
+  const plum = metal === 'plum';
+  const glow = plum ? 'rgba(190,108,168,.24)' : 'rgba(150,112,214,.24)';
+  const body = plum ? 'rgba(203,112,174,.82)' : 'rgba(161,124,224,.84)';
+  const edge = plum ? 'rgba(255,190,220,.72)' : 'rgba(218,198,255,.72)';
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = glow; g.lineWidth = 7; g.shadowColor = glow; g.shadowBlur = 9; g.stroke(path);
+  g.shadowBlur = 0; g.strokeStyle = body; g.lineWidth = 2.8; g.stroke(path);
+  g.strokeStyle = edge; g.lineWidth = 0.8; g.stroke(path);
+  g.restore();
+}
+
+function via(g, x, y, metal) {
+  const colour = metal === 'plum' ? '#d77ab5' : '#aa8be7';
+  g.save();
+  g.shadowColor = colour; g.shadowBlur = 7;
+  g.fillStyle = '#0e0b13'; g.strokeStyle = colour; g.lineWidth = 1.7;
+  g.beginPath(); g.arc(x, y, 4.8, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.shadowBlur = 0; g.lineWidth = 0.8; g.strokeStyle = 'rgba(241,218,255,.78)';
+  g.beginPath(); g.arc(x, y, 2.3, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = colour; g.beginPath(); g.arc(x, y, 0.9, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
 // Curved cross-links turn the long traces into one connected mesh instead of parallel roads.
 function weave(g, lanes, tiles) {
   for (let i = 0; i < lanes.length - 1; i++) {
@@ -63,14 +88,12 @@ function weave(g, lanes, tiles) {
     if (from.cut(start) || to.cut(end)) continue;
     const x1 = from.x(start), x2 = to.x(end), y1 = start * P, y2 = end * P;
     const bend = (rnd() - 0.5) * Math.max(P * 2, Math.abs(x2 - x1) * 0.65);
-    const colour = from.metal === 'plum' ? 'rgba(190,108,168,.54)' : 'rgba(150,112,214,.52)';
     for (let tile = 0; tile < tiles; tile++) {
       const offset = tile * TILE, a = y1 + offset, b = y2 + offset, path = new Path2D();
       path.moveTo(x1, a);
       path.bezierCurveTo(x1 + bend, a + (b - a) * 0.32, x2 + bend, b - (b - a) * 0.32, x2, b);
-      g.strokeStyle = colour; g.lineWidth = 1.7; g.stroke(path);
-      const ink = COLOURS[from.metal].pad;
-      pad(g, x1, a, false, ink); pad(g, x2, b, rnd() < 0.5, ink);
+      etchedTrace(g, path, from.metal);
+      via(g, x1, a, from.metal); via(g, x2, b, to.metal);
     }
     // Occasional side branch: a trace forks into another run and ends at a solder pad.
     if (rnd() < 0.58 && span > 1) {
@@ -79,7 +102,7 @@ function weave(g, lanes, tiles) {
         const y = row * P + tile * TILE, x = branch.x(row), path = new Path2D();
         path.moveTo((x1 + x2) / 2 + bend * 0.75, y);
         path.quadraticCurveTo(x, y + P * 2, x, y + P * 4);
-        g.strokeStyle = colour; g.stroke(path); pad(g, x, y + P * 4, false, COLOURS[branch.metal].pad);
+        etchedTrace(g, path, branch.metal); via(g, x, y + P * 4, branch.metal);
       }
     }
   }
@@ -87,7 +110,7 @@ function weave(g, lanes, tiles) {
 
 export function board(still, rain, calm) {
   const a = still.getContext('2d', { alpha: false }), b = rain.getContext('2d');
-  let w = 0, h = 0, lanes = [], time = 0, last = 0, ticking = false, rainTop = NaN, rainAt = 0, later = 0;
+  let w = 0, h = 0, lanes = [], time = 0, last = 0, ticking = false, rainTop = NaN, rainAt = 0, later = 0, scrollFrame = 0;
 
   function lay() {
     w = innerWidth; h = innerHeight;
@@ -128,6 +151,7 @@ export function board(still, rain, calm) {
   }
 
   function pour(real, now) {
+    if (later) { clearTimeout(later); later = 0 }
     rainTop = real; rainAt = now;
     const top = real - SPARE, h = rain.height;
     b.clearRect(0, 0, w, h);
@@ -167,10 +191,14 @@ export function board(still, rain, calm) {
     slide();
   }
   const wake = () => { if (!calm && !ticking && !document.hidden) { ticking = true; last = performance.now(); requestAnimationFrame(tick) } };
+  const onScroll = () => {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; slide() });
+  };
 
   let width = innerWidth;
   lay(); slide(); wake();
-  addEventListener('scroll', slide, { passive: true });
+  addEventListener('scroll', onScroll, { passive: true });
   // Phones change the height every time their address bar hides: lay a new board only if it falls short
   addEventListener('resize', () => { if (innerWidth !== width || innerHeight > h) { width = innerWidth; lay(); slide() } });
   document.addEventListener('visibilitychange', wake);
