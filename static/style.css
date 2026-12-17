@@ -2,12 +2,10 @@
 @font-face{font-family:"Atkinson";src:url(fonts/atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{
   color-scheme:dark;
-  --base:#110c0c;     /* dried blood, almost black */
-  --raised:#191112;
-  --deep:#0b0808;
-  --text:#c9bbae;     /* bone, never pure white */
+  --base:#0c0f10;     /* solder mask, almost black */
+  --text:#cdc2b6;     /* bone, never pure white */
   --strong:#e0d3c5;
-  --soft:#95867c;
+  --soft:#9a8f86;
   --line:#3a2a28;
   --flesh:#d2584a;
   --blood:#7c1b18;
@@ -31,7 +29,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* ---- Seams (seam.go) and sliced titles ---- */
 .seam{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:var(--seam);overflow:visible;pointer-events:none}
-.s-below{fill:var(--below)}
 .s-deep{fill:#2b0606}
 .s-fibre{fill:none;stroke:#8d2a22;stroke-width:3}
 .s-pale{stroke:#c08166;stroke-width:1.1}
@@ -46,7 +43,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 :is(.experience,.skills,.build){padding-bottom:calc(var(--seam) + clamp(40px,5vw,80px))!important}
 
-/* The canvas is one fixed sheet. Sections with a background of their own slide over it. */
+/* ---- Circuit board behind everything (pcb.js) ---- */
+/* The halo rubs out the traces right behind the small print */
+main :is(p,li,dd,dt,.layer-name),.top{text-shadow:0 0 3px var(--base),0 0 5px var(--base),0 0 10px var(--base),0 0 16px var(--base)}
+.btn{text-shadow:none}
+.board{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.board canvas{position:absolute;left:0;top:0;width:100%}
+#still-board,#rain{will-change:transform}
+
+/* The eye is one fixed sheet between the board and the text. */
 #machine{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s}
 #machine.ready{opacity:1}
 .no3d #machine{display:none}
@@ -77,7 +82,7 @@ h1 span{display:block}
 .btn:hover{background:#97231f}
 
 /* ---- Experience ---- */
-.experience{--below:var(--raised);margin-top:var(--seam);background:var(--raised);padding:clamp(48px,7vw,104px) var(--pad) clamp(64px,9vw,140px)}
+.experience{margin-top:var(--seam);padding:clamp(48px,7vw,104px) var(--pad) clamp(64px,9vw,140px)}
 .tabs,.tabs>div{display:flex;flex-wrap:wrap;gap:0 clamp(18px,3.2vw,56px)}
 .tabs :is(button,a){text-decoration:none;font:400 clamp(3.2rem,7.2vw,8.8rem)/1 var(--display);letter-spacing:-.02em;color:#8a675e;transition:color .2s}
 .tabs :is(button,a):hover{color:#c08a7c}
@@ -95,19 +100,19 @@ h1 span{display:block}
 .row.small li{padding-bottom:.5em}
 
 /* ---- Babylonia: what it is for, and then the eye comes apart ---- */
-.lab{background:var(--deep);padding-bottom:var(--seam)}
-.lab-intro{--below:var(--deep);padding:clamp(72px,9vw,150px) var(--pad) 0}
+.lab{padding-bottom:var(--seam)}
+.lab-intro{padding:clamp(72px,9vw,150px) var(--pad) 0}
 .lab h2{font:400 clamp(4rem,17vw,19rem)/.8 var(--display);letter-spacing:-.015em;color:var(--strong);margin-left:-.03em}
 .lede{font:400 clamp(2rem,4.4vw,4.4rem)/1 var(--display);color:var(--flesh);margin-top:.8em;max-width:20ch;text-wrap:balance}
 .what{font-size:1.25rem;line-height:1.45;max-width:36rem;margin-top:24px}
 .uses{display:grid;grid-template-columns:1fr 1.15fr 1.3fr;gap:32px clamp(28px,4.5vw,80px);margin-top:clamp(48px,6vw,96px)}
 .uses dt{font:400 2rem/1 var(--display);color:var(--strong);margin-bottom:10px;text-wrap:balance}
-.support{display:flex;flex-wrap:wrap;align-items:center;gap:24px 48px;margin-top:clamp(48px,6vw,96px);padding:clamp(24px,3vw,44px);background:#1f1112}
+.support{display:flex;flex-wrap:wrap;align-items:center;gap:24px 48px;margin-top:clamp(48px,6vw,96px);padding:clamp(24px,3vw,44px);background:#141a1b}
 .support p{flex:1 1 20rem;font:400 clamp(1.7rem,3vw,3rem)/1.05 var(--display);color:var(--strong);max-width:24ch}
 .inside{margin-top:clamp(64px,8vw,130px)}
 .inside h3{font:400 clamp(2.6rem,6vw,6rem)/.9 var(--display);color:var(--strong)}
 .inside p{margin-top:12px;color:var(--soft)}
-.js:not(.no3d) .lab-track{height:560vh;margin-top:-12vh}
+.js:not(.no3d) .lab-track{height:560vh}
 .js:not(.no3d) .lab-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
 .lab-view{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .lab-view:active{cursor:grabbing}
@@ -140,7 +145,7 @@ html:not(.js) .lj,.no3d .lj{opacity:1}
 html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 
 /* ---- Skills ---- */
-.skills{--below:var(--base);background:var(--base);padding:clamp(64px,8vw,130px) var(--pad)}
+.skills{padding:clamp(64px,8vw,130px) var(--pad)}
 .skills h2,.contact h2{color:var(--strong);font:400 clamp(3.2rem,8.4vw,8.6rem)/.86 var(--display);letter-spacing:-.01em}
 .skill-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(28px,4.5vw,80px);margin-top:clamp(32px,5vw,72px);align-items:start}
 .skill-cols>:nth-child(2){margin-top:clamp(0px,7vw,110px)}
@@ -152,13 +157,13 @@ html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 .js .skills:not(.vis) i{background-size:0 100%,auto}
 
 /* ---- How it is built, contact ---- */
-.build{--below:var(--raised);background:var(--raised);padding:clamp(56px,7vw,110px) var(--pad)}
+.build{padding:clamp(56px,7vw,110px) var(--pad)}
 .build h2{color:var(--strong);font:400 clamp(2.2rem,4vw,3.6rem)/.95 var(--display);margin-bottom:28px}
 .build-text{columns:3 18rem;column-gap:clamp(24px,4vw,64px)}
 .build-text p{break-inside:avoid;padding-bottom:1em}
 .tools{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:18px;color:var(--soft)}
 .tools li{display:flex;align-items:center;gap:8px}
-.contact{--below:var(--base);background:var(--base);padding:clamp(64px,8vw,130px) var(--pad) 32px}
+.contact{padding:clamp(64px,8vw,130px) var(--pad) 32px}
 .mail{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;margin-top:32px;font-size:clamp(1.15rem,2.6vw,2.2rem);overflow-wrap:anywhere}
 .copy{font-size:1rem;text-decoration:underline;text-underline-offset:.2em;padding:6px 0}
 .links{display:flex;gap:28px;margin-top:18px;font-size:1.15rem}
@@ -183,13 +188,15 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   .skill-cols{grid-template-columns:1fr}
   .skill-cols>*{margin-top:0!important}
   .js:not(.no3d) .layers{top:auto;bottom:22px;left:var(--pad);right:var(--pad);transform:none;width:auto;min-height:17.5rem}
-  .js:not(.no3d) .layers::before{content:"";position:absolute;inset:-70px calc(-1*var(--pad)) -22px;background:linear-gradient(transparent,var(--deep) 110px);opacity:.82}
+  .js:not(.no3d) .layers::before{content:"";position:absolute;inset:-70px calc(-1*var(--pad)) -22px;background:linear-gradient(transparent,var(--base) 110px);opacity:.82}
   .js:not(.no3d) .layer{position:relative}
   .layer.on .ln{white-space:normal;font-size:2.5rem}
   .js:not(.no3d) .layer:not(.on){display:none}
   .js:not(.no3d) .layer-name{flex-direction:column;gap:0;pointer-events:none}
   .drag{display:none}
 }
+/* On low windows the list of parts has to fit whole */
+@media(min-width:861px) and (max-height:720px){.layer-name{padding:2px 0}.ln{font-size:1.3rem}.layer.on .ln{font-size:2.4rem}.layer dl{margin:8px 0}.layer.on .layer-body{padding-bottom:12px}}
 @media(max-width:360px){.top{font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

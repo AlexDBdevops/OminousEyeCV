@@ -4,6 +4,7 @@
 
 - New dark design. The eye and its disc are now drawn in 3D in the browser, in flesh and steel. The disc still turns to choose a section (DevOps, Sysadmin or Babylonia). The eye follows the pointer and comes apart into nine anatomical parts as you scroll.
 - Titles in Rakkas, sliced by a scalpel, and sections cut open and stapled back together instead of ending in a straight line. Every seam is drawn by the generator.
+- A circuit board falls behind the whole page like the code in The Matrix, with rings and pads for zeros and ones. It moves with the scroll.
 - New Babylonia section between experience and skills: what the homelab is for (intranet, entertainment machine, free software for companies), how to support it, and the nine pieces of software inside, marking what already runs and what comes next.
 - The console boot sequence is gone; the page shows its text straight away and the 3D loads afterwards. Without WebGL there is a still picture and a plain list.
 - Built with OpenCode, and the site says so.

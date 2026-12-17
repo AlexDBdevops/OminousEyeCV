@@ -17,8 +17,8 @@ const (
 )
 
 // seam returns the wound between two sections. at (0 to 1) is where it gapes the most and open how
-// much: 0 is stapled shut from end to end. The part below the cut takes the colour of the
-// lower section (--below); above the cut it is transparent, so the upper one shows through.
+// much: 0 is stapled shut from end to end. Around the cut it is transparent,
+// so the circuit board behind the page runs through it.
 func seam(seed int64, at, open float64) template.HTML {
 	r := rand.New(rand.NewSource(seed))
 	var phase [8]float64
@@ -63,7 +63,6 @@ func seam(seed int64, at, open float64) template.HTML {
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `<svg class="seam" viewBox="0 0 %.0f %.0f" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">`, seamW, seamH)
-	fmt.Fprintf(&sb, `<path class="s-below" d="M%s L%.0f,%.0f -20,%.0f Z"/>`, trace(lower, 0), seamW+20, seamH+2, seamH+2)
 	fmt.Fprintf(&sb, `<path class="s-deep" d="M%s L%s Z"/>`, trace(upper, 0), back(lower))
 
 	// Fibres still holding on where it gapes

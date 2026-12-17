@@ -57,6 +57,7 @@ node tools/render-assets.js   # regenerates og.png, eye.webp and favicons (see t
 content/content.json     all text (EN/ES), experience, Babylonia (the homelab), skills and levels
 templates/               HTML template
 static/                  CSS, JS, icons, fonts, security headers template
+static/pcb.js            the circuit board in the background
 static/machine.js        built file: the 3D eye plus three.js (source in tools/machine)
 main.go                  build orchestration → dist/
 content.go  render.go  seam.go  headers.go   generator pieces

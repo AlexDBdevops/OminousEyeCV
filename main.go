@@ -64,7 +64,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	for _, n := range []string{"style.css", "app.js", "machine.js", "eye.webp", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.png"} {
+	for _, n := range []string{"style.css", "app.js", "machine.js", "pcb.js", "eye.webp", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.png"} {
 		if err := copyStatic("static/"+n, n); err != nil {
 			return err
 		}

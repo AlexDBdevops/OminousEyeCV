@@ -11,6 +11,7 @@ content/content.json        ← todo el texto: experiencia, certificaciones, bar
 templates/index.html.tmpl   ← estructura HTML de la página
 static/style.css            ← diseño
 static/app.js               ← idioma, pestañas, barras y posición del ojo según el scroll
+static/pcb.js               ← fondo: placa de circuito que cae como el código de Matrix
 static/machine.js           ← el ojo en 3D con three.js (compilado; la fuente está en tools/machine)
 static/headers.txt          ← cabeceras de seguridad (plantilla de _headers)
 static/icons/*.svg          ← iconos de tecnologías (Simple Icons CC0, Devicon MIT y propios)
@@ -54,6 +55,7 @@ El resultado es una web estática: archivos fijos, sin servidor ni base de datos
 - **Disco:** anillo de acero alrededor del ojo con una sección por sector. Se arrastra o se toca, y la de arriba es la elegida. Comparte estado con los botones de la portada y las pestañas de experiencia (`choose` en `app.js`), que son la vía accesible por teclado.
 - **Babylonia:** la posición del scroll es el único estado. Primero desmonta el ojo y luego recorre las nueve piezas de `Lab.Layers`, en el mismo orden que las partes de `machine.js` (del párpado al nervio). Pulsar una pieza o una parte del ojo hace scroll hasta su sitio.
 - **Sin WebGL, con ahorro de datos o si el controlador gráfico falla:** aparece `eye.webp` y las piezas pasan a ser una lista. El motivo queda en `<html data-no3d>`. Con "reducir movimiento", nada se mueve solo, pero el ojo responde al puntero y al scroll.
+- **Fondo (`pcb.js`):** dos canvas. Uno lleva las pistas, dibujadas una vez, y se desplaza a menor velocidad que el texto; en el otro caen los pulsos, que avanzan con el scroll y, si se admite movimiento, también solos. La semilla es fija. Las secciones son transparentes y el canvas del ojo se recorta a la suya.
 - **Barras:** se rellenan con animación al entrar en pantalla.
 - **Pie:** commit y fecha reales del build.
 

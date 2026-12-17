@@ -1,6 +1,9 @@
 const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, compact = matchMedia('(max-width: 860px)');
 
+// Background
+import('./pcb.js').then(m => m.board($('#still-board'), $('#rain'), reducedMotion));
+
 // Language
 $('#lang').addEventListener('click', () => {
   root.lang = root.lang === 'es' ? 'en' : 'es';
@@ -68,13 +71,20 @@ function sync() {
 addEventListener('scroll', sync, { passive: true });
 sync();
 
+const canvas = $('#machine');
+
+// The sections have no background of their own, so the eye is trimmed to the one it belongs to
+const trim = (top, bottom) => { canvas.style.clipPath = `inset(${Math.max(0, top).toFixed(0)}px 0 ${Math.max(0, canvas.clientHeight - bottom).toFixed(0)}px)` };
+
 // Where the eye goes: centre and size for each part of the page
 function view() {
   const c = compact.matches;
   if (stage.getBoundingClientRect().top < innerHeight && track.getBoundingClientRect().bottom > 0) {
-    const p = progress(), y = stage.getBoundingClientRect().top / innerHeight;
+    const p = progress(), box = stage.getBoundingClientRect(), y = box.top / innerHeight;
+    trim(box.top, box.bottom + 24);
     return { lab: true, x: c ? 0.5 : 0.67, y: (c ? 0.29 : 0.5) + y, dist: c ? 13 : 8.6, back: c ? 0.45 : 0.62, explode: Math.min(1, p / OPEN), layer: layerAt(p) };
   }
+  trim(0, hero.getBoundingClientRect().bottom + 24);
   const rest = { lab: false, back: 0.4, explode: 0, layer: -1 };
   if (!c) return { ...rest, x: 0.74, y: 0.5 + hero.getBoundingClientRect().top / innerHeight, dist: Math.max(8.5, 15 * innerHeight / innerWidth) };
   // On narrow screens it fills the gap between the name and the text
@@ -84,7 +94,6 @@ function view() {
 
 // The 3D part loads after the text. If it cannot be drawn, or the graphics driver gives up halfway,
 // a still picture takes its place and the nine parts become a plain list.
-const canvas = $('#machine');
 function flat(why) {
   root.classList.add('no3d');
   root.dataset.no3d = why;
@@ -99,7 +108,7 @@ try {
   machine.turn(chosen);
   canvas.classList.add('ready');
   // Draw only while the hero or Babylonia is on screen
-  const seen = new Set(), update = () => seen.size && !document.hidden ? machine.start() : machine.stop();
+  const seen = new Set(), update = () => { canvas.style.visibility = seen.size ? '' : 'hidden'; seen.size && !document.hidden ? machine.start() : machine.stop() };
   const io = new IntersectionObserver(es => { es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target)); update() });
   [hero, track].forEach(e => io.observe(e));
   document.addEventListener('visibilitychange', update);
