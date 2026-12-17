@@ -1,6 +1,6 @@
 // The page background: a circuit board whose traces rain down like the code in The Matrix.
-// Buses fall in parallel and dodge each other at 45 degrees. Instead of digits they carry bits:
-// a ring is a 0, a filled pad is a 1. Pulses run down the traces as the page scrolls.
+// Traces wander independently and braid together through curved branches. Instead of digits
+// they carry bits: a ring is a 0, a filled pad is a 1. Pulses run down the traces as the page scrolls.
 // The palette is Ominous violet and plum over a black solder mask.
 const P = 15, ROWS = 96, TILE = P * ROWS; // grid pitch, and the height after which the board repeats
 const SPARE = 240, STEP = 75; // the rain is drawn beyond the window and redrawn every STEP ms, so scrolling only has to slide it
@@ -29,12 +29,18 @@ function bus(x0, lanes, room) {
   const metal = rnd() < 0.2 ? 'plum' : 'violet';
   return Array.from({ length: lanes }, (_, k) => {
     const cuts = [], bits = [];
+    const phase = rnd() * Math.PI * 2, drift = 0.3 + rnd() * 0.18;
     if (rnd() < 0.6) { const a = pick(6, ROWS - 30); cuts.push([a, a + pick(3, 14)]) } // where the trace dives to another layer
     for (let r = pick(2, 14); r < ROWS - 2; r += pick(5, 19)) for (let n = pick(1, 5); n-- && r < ROWS - 2; r++) {
       if (shift[r] === shift[r - 1] && shift[r] === shift[r + 1] && !cuts.some(([a, b]) => r >= a - 1 && r <= b + 1)) bits.push({ r, one: rnd() < 0.5 });
     }
     return {
-      metal, cuts, bits, lit: new Map(bits.map(({ r, one }) => [r, one])), x: r => (x0 + k + shift[((r % ROWS) + ROWS) % ROWS]) * P + 0.5,
+      metal, cuts, bits, lit: new Map(bits.map(({ r, one }) => [r, one])),
+      x: r => {
+        const row = ((r % ROWS) + ROWS) % ROWS, cycle = row / ROWS * Math.PI * 2;
+        const sway = Math.sin(cycle + phase) * drift + Math.sin(cycle * 2 - phase * 0.7) * 0.17;
+        return (x0 + k + shift[row] + sway) * P + 0.5;
+      },
       cut: r => cuts.some(([a, b]) => r >= a && r < b),
       // pulses: where they start, how long they are and how fast they fall
       pulses: rnd() < 0.34 ? [{ at: rnd() * ROWS, length: pick(9, 22), pace: 0.5 + rnd() * 0.9, power: 0.3 + rnd() * 0.35 }] : [],
@@ -46,6 +52,37 @@ function pad(g, x, y, one, colour) {
   g.fillStyle = g.strokeStyle = colour;
   g.beginPath();
   if (one) { g.roundRect(x - 2.5, y - 4.5, 5, 9, 2); g.fill() } else { g.arc(x, y, 3.2, 0, 7); g.lineWidth = 1.5; g.stroke() }
+}
+
+// Curved cross-links turn the long traces into one connected mesh instead of parallel roads.
+function weave(g, lanes, tiles) {
+  for (let i = 0; i < lanes.length - 1; i++) {
+    if (rnd() > 0.62) continue;
+    const span = pick(1, Math.min(8, lanes.length - i - 1)), from = lanes[i], to = lanes[i + span];
+    const start = pick(6, ROWS - 27), length = pick(8, 21), end = start + length;
+    if (from.cut(start) || to.cut(end)) continue;
+    const x1 = from.x(start), x2 = to.x(end), y1 = start * P, y2 = end * P;
+    const bend = (rnd() - 0.5) * Math.max(P * 2, Math.abs(x2 - x1) * 0.65);
+    const colour = from.metal === 'plum' ? 'rgba(190,108,168,.54)' : 'rgba(150,112,214,.52)';
+    for (let tile = 0; tile < tiles; tile++) {
+      const offset = tile * TILE, a = y1 + offset, b = y2 + offset, path = new Path2D();
+      path.moveTo(x1, a);
+      path.bezierCurveTo(x1 + bend, a + (b - a) * 0.32, x2 + bend, b - (b - a) * 0.32, x2, b);
+      g.strokeStyle = colour; g.lineWidth = 1.7; g.stroke(path);
+      const ink = COLOURS[from.metal].pad;
+      pad(g, x1, a, false, ink); pad(g, x2, b, rnd() < 0.5, ink);
+    }
+    // Occasional side branch: a trace forks into another run and ends at a solder pad.
+    if (rnd() < 0.58 && span > 1) {
+      const branch = lanes[i + Math.max(1, Math.floor(span / 2))], row = start + Math.floor(length * 0.55);
+      if (!branch.cut(row)) for (let tile = 0; tile < tiles; tile++) {
+        const y = row * P + tile * TILE, x = branch.x(row), path = new Path2D();
+        path.moveTo((x1 + x2) / 2 + bend * 0.75, y);
+        path.quadraticCurveTo(x, y + P * 2, x, y + P * 4);
+        g.strokeStyle = colour; g.stroke(path); pad(g, x, y + P * 4, false, COLOURS[branch.metal].pad);
+      }
+    }
+  }
 }
 
 export function board(still, rain, calm) {
@@ -78,6 +115,7 @@ export function board(still, rain, calm) {
         for (const c of l.cuts) for (const r of [c[0] - 1, c[1]]) { a.fillStyle = ink; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 4.2, 0, 7); a.fill(); a.fillStyle = '#0e0b13'; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 1.6, 0, 7); a.fill() }
       }
     }
+    weave(a, lanes, Math.ceil((h + TILE) / TILE));
     rainTop = NaN;
   }
 
