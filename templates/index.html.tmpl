@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/rakkas.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>var d=document.documentElement;d.classList.add('js','booting');d.dataset.bootStarted=performance.now();try{d.lang=localStorage.getItem('lang')==='es'?'es':'en'}catch(e){}</script>
+<script>var d=document.documentElement;d.classList.add('js','booting');try{d.lang=localStorage.getItem('lang')==='es'?'es':'en'}catch(e){}</script>
 </head>
 <body>
 <div class="bootloader" id="bootloader" role="status" aria-live="polite" aria-label="Loading the eye / Cargando el ojo">
@@ -115,7 +115,7 @@
               <div><dt>{{ui "instead"}}</dt><dd>{{.Instead}}</dd></div>
               <div><dt>{{ui "licence"}}</dt><dd>{{.Licence}}</dd></div>
             </dl>
-            <p class="state{{if .Running}} live{{end}}">{{if .Running}}{{ui "running"}}{{else}}{{ui "next"}}{{end}}</p>
+            {{if .Running}}<p class="state live">{{ui "running"}}</p>{{end}}
           </div>
         </li>{{end}}
       </ol>
@@ -144,13 +144,27 @@
 
 <section class="contact" id="contact">
   {{seam 59 0.12 0.8}}
-  <h2>{{cut (index .C.UI "contact")}}</h2>
-  <p class="mail"><a href="mailto:{{.C.Email}}">{{.C.Email}}</a>
-    <button type="button" class="copy" data-copy="{{.C.Email}}"><span class="c0">{{ui "copy"}}</span><span class="c1" hidden>{{ui "copied"}}</span></button></p>
-  <p class="links">
-    {{if .C.LinkedIn}}<a href="{{.C.LinkedIn}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "linkedin")}}LinkedIn</a>{{end}}
-    {{if .C.GitHub}}<a href="{{.C.GitHub}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "github")}}GitHub</a>{{end}}
-  </p>
+  <div class="contact-panel">
+    <div class="contact-top">
+      <p class="contact-kicker"><i></i><span data-lang="en">DIRECT CONTACT</span><span data-lang="es">CONTACTO DIRECTO</span></p>
+      <span class="contact-index">01 <b>—</b> 01</span>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-lead">
+        <h2>{{cut (index .C.UI "contact")}}</h2>
+        <p class="contact-note"><span data-lang="en">Good infrastructure starts with a conversation.</span><span data-lang="es">La buena infraestructura empieza con una conversación.</span></p>
+      </div>
+      <div class="contact-details">
+        <p class="mail"><a href="mailto:{{.C.Email}}">{{.C.Email}}</a>
+          <button type="button" class="copy" data-copy="{{.C.Email}}"><span class="c0">{{ui "copy"}}</span><span class="c1" hidden>{{ui "copied"}}</span></button></p>
+        <p class="links">
+          {{if .C.LinkedIn}}<a href="{{.C.LinkedIn}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "linkedin")}}LinkedIn</a>{{end}}
+          {{if .C.GitHub}}<a href="{{.C.GitHub}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "github")}}GitHub</a>{{end}}
+        </p>
+      </div>
+    </div>
+    <div class="contact-circuit" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
   <footer>{{ui "footer"}}. Build {{.B.SHA}}, {{.B.Date}}.</footer>
 </section>
 </main>

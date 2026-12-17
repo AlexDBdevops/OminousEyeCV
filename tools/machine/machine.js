@@ -274,8 +274,36 @@ export async function mount(canvas, opts) {
     slot.position.copy(on(0.78, mid, 1.018)); slot.lookAt(on(0.78, mid, 3)); slot.scale.set(0.8, 0.35, 1);
   }
 
-  /* cornea: a wet lens over the iris */
-  add(cornea.g, new SphereGeometry(0.6, 56, 24, 0, TAU, 0, 0.84).rotateX(Math.PI / 2), new MeshPhysicalMaterial({ color: 0xdfeaea, roughness: 0.015, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 1.6, depthWrite: false }), 0, 0, 0.49);
+  /* cornea: refractive, iridescent lens with etched traces over the iris */
+  const corneaZ = 0.49, corneaR = 0.6;
+  const corneaPoint = (phi, theta, lift = 0.006) => V(
+    corneaR * Math.sin(phi) * Math.cos(theta),
+    -corneaR * Math.sin(phi) * Math.sin(theta),
+    corneaZ + corneaR * Math.cos(phi) + lift,
+  );
+  add(cornea.g, new SphereGeometry(corneaR, 72, 32, 0, TAU, 0, 0.84).rotateX(Math.PI / 2),
+    new MeshPhysicalMaterial({
+      color: 0xded1e8, roughness: 0.025, transparent: true, opacity: 0.24,
+      clearcoat: 1, clearcoatRoughness: 0.015, envMapIntensity: 1.7,
+      iridescence: 0.82, iridescenceIOR: 1.32, iridescenceThicknessRange: [120, 480],
+      depthWrite: false,
+    }), 0, 0, corneaZ);
+  const etch = [0x9f70dc, 0x7bb6c5, 0xd795bf].map(color => new MeshBasicMaterial({ color, transparent: true, opacity: 0.52, depthWrite: false }));
+  // Fine concentric circuits and radial branches follow the dome instead of sitting on a flat disc.
+  for (let i = 0; i < 5; i++) {
+    const phi = 0.28 + i * 0.105;
+    const points = Array.from({ length: 97 }, (_, j) => corneaPoint(phi, j / 96 * TAU));
+    add(cornea.g, new TubeGeometry(new CatmullRomCurve3(points, true), 96, 0.003, 5, true), etch[i % etch.length]);
+  }
+  for (let i = 0; i < 16; i++) {
+    const theta = i / 16 * TAU, points = [];
+    for (let j = 0; j <= 24; j++) points.push(corneaPoint(0.22 + j / 24 * 0.56, theta));
+    add(cornea.g, new TubeGeometry(new CatmullRomCurve3(points), 32, 0.0025, 5, false), etch[(i + 1) % etch.length]);
+    if (i % 2 === 0) {
+      const pad = add(cornea.g, new SphereGeometry(0.009, 10, 8), etch[2]);
+      pad.position.copy(corneaPoint(0.7, theta, 0.009));
+    }
+  }
 
   /* iris: living tissue clamped in a steel ring; the pupil really opens */
   const RIM = 0.435, NA = 120, NR = 10, ip = [], iu = [], ii = [];

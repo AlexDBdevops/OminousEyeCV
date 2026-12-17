@@ -1,6 +1,6 @@
 const root = document.documentElement, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, compact = matchMedia('(max-width: 860px)');
-const bootStarted = Number(root.dataset.bootStarted) || performance.now(), boot = $('#bootloader'), bootFill = $('#boot-progress'), bootPercent = $('#boot-percent'), bootMeter = $('.boot-meter'), bootLabel = $('#boot-label');
+const bootStarted = performance.now(), MIN_BOOT_MS = 1000, boot = $('#bootloader'), bootFill = $('#boot-progress'), bootPercent = $('#boot-percent'), bootMeter = $('.boot-meter'), bootLabel = $('#boot-label');
 const bootCopy = [
   ['Waking the eye', 'Despertando el ojo'],
   ['Weaving the signal', 'Trazando la señal'],
@@ -23,7 +23,7 @@ let bootFinished = false;
 async function finishBoot() {
   if (bootFinished) return;
   bootFinished = true; bootStage(4);
-  await new Promise(resolve => setTimeout(resolve, Math.max(0, 1150 - (performance.now() - bootStarted))));
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, MIN_BOOT_MS - (performance.now() - bootStarted))));
   bootValue = 100; bootFill.style.width = '100%'; bootPercent.textContent = '100%'; bootMeter.setAttribute('aria-valuenow', 100);
   requestAnimationFrame(() => {
     boot.classList.add('leaving');
