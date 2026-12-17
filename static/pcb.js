@@ -1,12 +1,13 @@
 // The page background: a circuit board whose traces rain down like the code in The Matrix.
 // Buses fall in parallel and dodge each other at 45 degrees. Instead of digits they carry bits:
-// a ring is a 0, a filled pad is a 1. Pulses run down the copper as the page scrolls.
+// a ring is a 0, a filled pad is a 1. Pulses run down the traces as the page scrolls.
+// The palette is Ominous violet and plum over a black solder mask.
 const P = 15, ROWS = 96, TILE = P * ROWS; // grid pitch, and the height after which the board repeats
 const SPARE = 240, STEP = 75; // the rain is drawn beyond the window and redrawn every STEP ms, so scrolling only has to slide it
 const SPEED = 0.45; // the board moves slower than the text, so it reads as something behind it
 const COLOURS = {
-  patina: { trace: '#1a2c2e', pad: '#223a3d', pulse: '128,186,184' }, // the iris of the eye
-  copper: { trace: '#30221a', pad: '#422d21', pulse: '201,139,92' },
+  violet: { trace: '#221836', pad: '#35264f', pulse: '150,112,214' }, // the brand purple
+  plum: { trace: '#2d1a2c', pad: '#432640', pulse: '190,108,168' }, // the red seams, toned down
 };
 
 let seed;
@@ -25,7 +26,7 @@ function bus(x0, lanes, room) {
   }
   // come back to the start before the board repeats
   for (let i = 0; i <= room; i++) shift[ROWS - i] = Math.min(shift[ROWS - i], i);
-  const metal = rnd() < 0.2 ? 'copper' : 'patina';
+  const metal = rnd() < 0.2 ? 'plum' : 'violet';
   return Array.from({ length: lanes }, (_, k) => {
     const cuts = [], bits = [];
     if (rnd() < 0.6) { const a = pick(6, ROWS - 30); cuts.push([a, a + pick(3, 14)]) } // where the trace dives to another layer
@@ -62,7 +63,7 @@ export function board(still, rain, calm) {
     lanes = [];
     for (let x = -2; x * P < w;) { const n = pick(1, 5), room = pick(1, 5); lanes.push(...bus(x, n, room)); x += n + room + 1 }
     a.setTransform(ratio, 0, 0, ratio, 0, 0);
-    a.fillStyle = '#0c0f10'; a.fillRect(0, 0, w, h + TILE);
+    a.fillStyle = '#0e0b13'; a.fillRect(0, 0, w, h + TILE);
     a.lineWidth = 1.5; a.lineJoin = 'round';
     for (const l of lanes) {
       const { trace, pad: ink } = COLOURS[l.metal], rows = Math.ceil((h + TILE) / P) + 1;
@@ -74,7 +75,7 @@ export function board(still, rain, calm) {
       a.stroke();
       for (let t = 0; t * TILE < h + TILE; t++) {
         for (const { r, one } of l.bits) pad(a, l.x(r), r * P + t * TILE, one, ink);
-        for (const c of l.cuts) for (const r of [c[0] - 1, c[1]]) { a.fillStyle = ink; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 4.2, 0, 7); a.fill(); a.fillStyle = '#0c0f10'; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 1.6, 0, 7); a.fill() }
+        for (const c of l.cuts) for (const r of [c[0] - 1, c[1]]) { a.fillStyle = ink; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 4.2, 0, 7); a.fill(); a.fillStyle = '#0e0b13'; a.beginPath(); a.arc(l.x(r), r * P + t * TILE, 1.6, 0, 7); a.fill() }
       }
     }
     rainTop = NaN;

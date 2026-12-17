@@ -2,7 +2,7 @@
 @font-face{font-family:"Atkinson";src:url(fonts/atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{
   color-scheme:dark;
-  --base:#0c0f10;     /* solder mask, almost black */
+  --base:#0e0b13;     /* solder mask, black with a violet cast */
   --text:#cdc2b6;     /* bone, never pure white */
   --strong:#e0d3c5;
   --soft:#9a8f86;
@@ -147,9 +147,7 @@ html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 /* ---- Skills ---- */
 .skills{padding:clamp(64px,8vw,130px) var(--pad)}
 .skills h2,.contact h2{color:var(--strong);font:400 clamp(3.2rem,8.4vw,8.6rem)/.86 var(--display);letter-spacing:-.01em}
-.skill-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(28px,4.5vw,80px);margin-top:clamp(32px,5vw,72px);align-items:start}
-.skill-cols>:nth-child(2){margin-top:clamp(0px,7vw,110px)}
-.skill-cols>:nth-child(3){margin-top:clamp(0px,2.5vw,40px)}
+.skill-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(28px,4.5vw,80px);margin-top:clamp(32px,5vw,72px);align-items:end}
 .skills h3{color:var(--strong);font:400 1.7rem/1 var(--display);margin-bottom:14px}
 .skills li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:7px 0 9px;font-weight:550}
 .skills b{margin-left:auto;font-weight:550;font-variant-numeric:tabular-nums}

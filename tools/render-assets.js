@@ -27,7 +27,7 @@ async function shot(file, width, height, url, css, ms, clip) {
   await shot('og.png', 1200, 630, site, '::-webkit-scrollbar,.top,.go{display:none}', 8000);
   await shot('eye.webp', 1440, 900, site, '::-webkit-scrollbar,.top,.hero>*,.board{visibility:hidden}html{background:none!important}', 8000, { x: 690, y: 60, width: 750, height: 780, scale: 1.2 });
   const icon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(dir, 'favicon.svg')).toString('base64');
-  const page = p => 'data:text/html,' + encodeURIComponent(`<body style="margin:0;background:#0c0f10"><img src="${icon}" style="position:fixed;inset:${p}%;width:${100 - 2 * p}%">`);
+  const page = p => 'data:text/html,' + encodeURIComponent(`<body style="margin:0;background:#0e0b13"><img src="${icon}" style="position:fixed;inset:${p}%;width:${100 - 2 * p}%">`);
   await shot('apple-touch-icon.png', 180, 180, page(12), '', 500);
   await shot('favicon-32.png', 32, 32, page(0), '', 500);
 })();
