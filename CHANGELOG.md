@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.5
+
+- New Projects section between Babylonia and the skills: OminousEyeCV, Babylonia, AiRust (marked as in active development) and opencode-work-indicator, with a short bilingual description, status, icons and a self-hosted preview video with poster. Videos are muted, load only when visible and respect reduced motion; preview files are hashed and cached like the rest of the assets.
+- Mobile: more scroll to go through the nine Babylonia layers and larger touch targets for the parts.
+- Printing includes the Projects section without the videos.
+
 ## v3.4
 
 - New dark design. The eye and its disc are now drawn in 3D in the browser, in flesh and steel, with an iridescent cornea crossed by translucent circuits. The disc still turns to choose a section (DevOps, Sysadmin or Babylonia). The eye follows the pointer and comes apart into nine anatomical parts as you scroll.

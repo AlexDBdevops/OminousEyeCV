@@ -20,6 +20,7 @@ type Content struct {
 	UI       map[string]L
 	Sectors  []Sector
 	Lab      Lab
+	Projects Projects
 	Skills   []Skill
 	// Headings of the three skill columns, indexed by Skill.Col.
 	SkillGroups []L
@@ -91,6 +92,30 @@ type Build struct {
 type Tool struct {
 	Name  string
 	Icons []string
+}
+
+// Projects is the "what I've built so far" section.
+type Projects struct {
+	Title L
+	Lede  L
+	Items []Project
+}
+
+type Project struct {
+	Name        string
+	Tagline     L
+	Description L
+	Video       ProjectVideo
+	Status      L
+	Repo        string
+	Icons       []string
+	WIP         bool // still in development; the card and badge mark it
+}
+
+type ProjectVideo struct {
+	Poster string
+	WebM   string
+	MP4    string
 }
 
 func loadContent(file string) (Content, error) {

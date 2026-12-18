@@ -60,11 +60,12 @@ node tools/render-assets.js static   # eye.webp and favicons into static/, to co
 ## Layout
 
 ```
-content/content.json     all text (EN/ES), experience, Babylonia (the homelab), skills and levels
+content/content.json     all text (EN/ES), experience, Babylonia (the homelab), projects, skills and levels
 templates/               HTML templates (the page and the 404)
 static/                  CSS, JS, icons, fonts, security headers template
 static/pcb.js            the circuit board in the background
 static/machine.js        built file: the 3D eye plus three.js (source in tools/machine)
+static/assets/projects/  self-hosted preview videos and posters for the Projects section
 main.go                  build orchestration → dist/
 content.go  render.go  seam.go  headers.go   generator pieces
 generator_test.go        tests

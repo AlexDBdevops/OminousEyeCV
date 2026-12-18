@@ -86,6 +86,22 @@
    "ES": "Saltar a competencias",
    "EN": "Skip to skills"
   },
+  "projects": {
+   "ES": "Proyectos",
+   "EN": "Projects"
+  },
+  "skipprojects": {
+   "ES": "Saltar a proyectos",
+   "EN": "Skip to projects"
+  },
+  "projectrepo": {
+   "ES": "Repositorio",
+   "EN": "Repository"
+  },
+  "projectvideo": {
+   "ES": "Vista previa",
+   "EN": "Preview"
+  },
   "notfound": {
    "ES": "Esta página no existe. El ojo no ve nada aquí.",
    "EN": "This page does not exist. The eye sees nothing here."
@@ -1113,6 +1129,126 @@
    "ES": "Por dentro",
    "EN": "Inside it"
   }
+ },
+ "Projects": {
+  "Title": {
+   "ES": "Proyectos",
+   "EN": "Projects"
+  },
+  "Lede": {
+   "ES": "Lo que he construido hasta ahora: este CV, el homelab que lo sostiene, los plugins que uso a diario y lo que estoy escribiendo ahora. AiRust sigue en desarrollo; el resto ya está en marcha.",
+   "EN": "What I have built so far: this CV, the homelab behind it, the plugins I use every day and what I am writing now. AiRust is still in development; the rest is already running."
+  },
+  "Items": [
+   {
+    "Name": "OminousEyeCV",
+    "Tagline": {
+     "ES": "Este CV web",
+     "EN": "This web CV"
+    },
+    "Description": {
+     "ES": "Generador estático en Go con un ojo 3D hecho en three.js que sigue al puntero y se desmonta al hacer scroll. Fondo de placa PCB animado, bilingüe ES/EN, CSP estricta sin unsafe-inline, Terraform y Cloudflare Pages. Código abierto (MIT).",
+     "EN": "Static generator in Go with a 3D eye built in three.js that follows the pointer and comes apart as you scroll. Animated PCB background, ES/EN bilingual, strict CSP without unsafe-inline, Terraform and Cloudflare Pages. Open source (MIT)."
+    },
+    "Video": {
+     "Poster": "/assets/projects/ominouseye-poster.webp",
+     "WebM": "/assets/projects/ominouseye.webm",
+     "MP4": "/assets/projects/ominouseye.mp4"
+    },
+    "Status": {
+     "ES": "En producción",
+     "EN": "In production"
+    },
+    "Repo": "https://github.com/AlexDBdevops/OminousEyeCV",
+    "Icons": [
+     "go",
+     "threejs",
+     "cloudflarepages",
+     "opencode"
+    ]
+   },
+   {
+    "Name": "Babylonia",
+    "Tagline": {
+     "ES": "El homelab de casa",
+     "EN": "The home homelab"
+    },
+    "Description": {
+     "ES": "Vikunja y Prometheus + Grafana ya funcionando; WireGuard, Argo CD, Talos, Kopia, Proxmox, OpenTofu y Forgejo entran cuando llegue el hardware. Todo software libre, sin coste de licencias.",
+     "EN": "Vikunja and Prometheus + Grafana are already running; WireGuard, Argo CD, Talos, Kopia, Proxmox, OpenTofu and Forgejo go in when the hardware arrives. All free software, no licence fees."
+    },
+    "Video": {
+     "Poster": "/assets/projects/babylonia-poster.webp",
+     "WebM": "/assets/projects/babylonia.webm",
+     "MP4": "/assets/projects/babylonia.mp4"
+    },
+    "Status": {
+     "ES": "En marcha (parcial)",
+     "EN": "Running (partial)"
+    },
+    "Icons": [
+     "wireguard",
+     "vikunja",
+     "prometheus",
+     "grafana",
+     "argo",
+     "talos",
+     "proxmox",
+     "opentofu",
+     "forgejo"
+    ]
+   },
+   {
+    "Name": "AiRust",
+    "Tagline": {
+     "ES": "Tu pantalla en la tele por AirPlay",
+     "EN": "Your screen on the TV over AirPlay"
+    },
+    "Description": {
+     "ES": "Aplicación en Rust para mandar la pantalla o escritorios virtuales a una tele Philips por AirPlay desde Linux, Windows y macOS. En Linux crea monitores virtuales con KWin y captura por PipeWire o X11; se instala con RPM en Fedora y también hay builds para Windows y macOS.",
+     "EN": "Rust app that sends your screen or virtual desktops to a Philips TV over AirPlay from Linux, Windows and macOS. On Linux it creates virtual monitors with KWin and captures through PipeWire or X11; it ships as an RPM on Fedora, with Windows and macOS builds too."
+    },
+    "Video": {
+     "Poster": "/assets/projects/airust-poster.webp",
+     "WebM": "/assets/projects/airust.webm",
+     "MP4": "/assets/projects/airust.mp4"
+    },
+    "Status": {
+     "ES": "En desarrollo activo",
+     "EN": "Active development"
+    },
+    "Icons": [
+     "monitor",
+     "network"
+    ],
+    "WIP": true
+   },
+   {
+    "Name": "opencode-work-indicator",
+    "Tagline": {
+     "ES": "Indicador de actividad para OpenCode",
+     "EN": "Activity indicator for OpenCode"
+    },
+    "Description": {
+     "ES": "Plugin en TypeScript para la TUI de OpenCode: muestra el tiempo de trabajo y el título de la terminal mientras la sesión está ocupada, y avisa al terminar. Incluye grupos y colores de pestañas experimentales; se compila con esbuild y se publica en GitHub.",
+     "EN": "TypeScript plugin for the OpenCode TUI: shows elapsed work time and the terminal title while a session is busy, and notifies when it finishes. Includes experimental tab groups and colours; built with esbuild and published on GitHub."
+    },
+    "Video": {
+     "Poster": "/assets/projects/workindicator-poster.webp",
+     "WebM": "/assets/projects/workindicator.webm",
+     "MP4": "/assets/projects/workindicator.mp4"
+    },
+    "Status": {
+     "ES": "Publicado en GitHub",
+     "EN": "Published on GitHub"
+    },
+    "Repo": "https://github.com/AlexDBdevops/opencode-work-indicator",
+    "Icons": [
+     "opencode",
+     "githubactions"
+    ]
+   }
+  ]
  },
  "SkillGroups": [
   {
