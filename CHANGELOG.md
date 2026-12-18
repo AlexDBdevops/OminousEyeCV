@@ -7,10 +7,10 @@
 - A violet circuit board falls behind the whole page like the code in The Matrix, with rings and pads for zeros and ones. Its traces wander and braid together through glowing curved branches. It follows the scroll smoothly, and stays still relative to the page with reduced motion.
 - New Babylonia section between experience and skills: what the homelab is for, how to support it, and the nine pieces of software inside, marking what already runs and what comes next. A link skips it, and it takes less scrolling.
 - A short loader while the eye is built (at least one second, never more than a few: if the eye is slow, the text comes first). Without WebGL there is a still picture and a plain list.
-- Contact in its own panel. A print stylesheet turns the page into a PDF CV in either language; CI renders both on every build (not linked from the page).
+- Contact in its own panel. Printing the page gives a clean CV, with Babylonia marked as a personal project.
 - Spanish has its own address (`/es/`) so search engines can index it; without a saved choice, the page opens in the browser's language. Structured data (schema.org Person), the role in the title, a sitemap and a real 404.
 - Security: no `unsafe-inline` left in the CSP, cross-origin isolation (COEP), `security.txt`, and long caching for assets with hashed names.
-- CI/CD moved to reusable workflows (`.github/workflows/reusable-*.yml`): secrets per step, a build that never sees them, a `production` environment only for `main`, Terraform and Node.js pinned with a provider lock file, actionlint next to zizmor, a check that the 3D bundle matches its source, and the real page opened in headless Chrome on every build, which renders the preview image and the PDFs and fails if the CSP blocks anything. Releases now get GitHub release notes.
+- CI/CD moved to reusable workflows (`.github/workflows/reusable-*.yml`): secrets per step, a build that never sees them, a `production` environment only for `main`, Terraform and Node.js pinned with a provider lock file, actionlint next to zizmor, a check that the 3D bundle matches its source, and the real page opened in headless Chrome on every build, which renders the preview image and fails if the CSP blocks anything. Releases now get GitHub release notes.
 - Built with OpenCode, and the site says so.
 - Dependencies: three.js 0.187.0, actions/setup-go 7.1.0, wrangler 4.167.0 (brings undici 7.30.2) and zizmor 1.33.1.
 

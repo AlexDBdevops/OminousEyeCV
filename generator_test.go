@@ -74,7 +74,7 @@ func TestContentIsComplete(t *testing.T) {
 	}
 }
 
-// The site and the PDF printed from it publish the name, the email and the public profiles, and
+// The site (and anything printed from it) publishes the name, the email and the public profiles, and
 // nothing else personal: no phone numbers or postal addresses may slip into the content.
 func TestNoPrivateContactData(t *testing.T) {
 	b, err := fsys.ReadFile("content/content.json")
@@ -213,8 +213,6 @@ func TestBuild(t *testing.T) {
 				if !ids[ref[1:]] {
 					t.Errorf("%s: link to missing #%s", page, ref[1:])
 				}
-			case strings.HasPrefix(ref, "/cv-") && strings.HasSuffix(ref, ".pdf"):
-				// rendered from the page by tools/render-assets.js in CI
 			case strings.HasPrefix(ref, "/") && !strings.HasPrefix(ref, "//"):
 				if !exists(strings.SplitN(ref, "#", 2)[0]) {
 					t.Errorf("%s: %s does not exist in dist", page, ref)

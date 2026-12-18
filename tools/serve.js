@@ -3,7 +3,7 @@
 // Use: node tools/serve.js [port]   (default 8099)
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../dist'), port = Number(process.argv[2] || 8099);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.pdf': 'application/pdf' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 
 // _headers: a line with a path pattern, then indented "Name: value" lines
 const rules = [];

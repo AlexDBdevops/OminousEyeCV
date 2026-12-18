@@ -14,7 +14,7 @@ jobs:
     uses: ./.github/workflows/reusable-go.yml # zizmor: ignore[self-repository] local copy, same commit
     with: { go-version: 1.26.9 }
 
-  # Builds dist/ without any secret: the generator, the 3D bundle, and the pictures and PDFs taken
+  # Builds dist/ without any secret: the generator, the 3D bundle, and the preview image taken
   # from the real page in a headless browser. The deploy receives it as an artifact.
   build:
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
           git diff --exit-code --stat static/machine.js || { echo "::error::static/machine.js is not the build of tools/machine: run npm run build there and commit"; exit 1; }
       - name: Build site
         run: go run .
-      - name: Render the preview image and the PDFs from the real page
+      - name: Render the preview image from the real page
         run: |
           # The page is served with its real _headers (CSP included); the render fails if the page
           # throws or the CSP blocks anything, so a broken policy never reaches Cloudflare.
@@ -66,10 +66,8 @@ jobs:
           google-chrome --headless=new --user-data-dir="$RUNNER_TEMP/chrome" --remote-debugging-port=9333 --use-angle=swiftshader --enable-unsafe-swiftshader --lang=en-US --no-first-run about:blank &
           for _ in $(seq 30); do curl -sf http://127.0.0.1:9333/json/version >/dev/null && curl -sf http://127.0.0.1:8099/ >/dev/null && break; sleep 1; done
           node tools/render-assets.js site
-          for f in og.jpg cv-en.pdf cv-es.pdf; do
-            [ "$(stat -c%s "dist/$f")" -gt 30000 ] || { echo "::error::dist/$f looks empty"; exit 1; }
-          done
-          echo "Preview image, PDFs and CSP check: OK" >> "$GITHUB_STEP_SUMMARY"
+          [ "$(stat -c%s dist/og.jpg)" -gt 30000 ] || { echo "::error::dist/og.jpg looks empty"; exit 1; }
+          echo "Preview image and CSP check: OK" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,8 +1,7 @@
 // Renders images and documents from the real page, so they always show the site as it is.
 // Without dependencies: talks to a headless Chromium through its debugging port.
 //
-//   node tools/render-assets.js site     → dist/og.jpg (social preview), dist/cv-en.pdf, dist/cv-es.pdf,
-//                                          and fails if the page throws or the CSP blocks anything.
+//   node tools/render-assets.js site     → dist/og.jpg (social preview), and fails if the page throws or the CSP blocks anything.
 //                                          CI runs this on every build.
 //   node tools/render-assets.js static   → static/eye.webp (the eye without 3D), static/og.jpg (local copy)
 //                                          and the icons. Run by hand, then commit.
@@ -66,15 +65,6 @@ async function preview(file) {
   await tab.close();
 }
 
-async function pdf(lang) {
-  const tab = await open(1240, 1754);
-  await load(tab, site + (lang === 'es' ? '/es/' : '/'));
-  await tab.run(`document.documentElement.lang='${lang}'`);
-  const { data } = await tab.call('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, displayHeaderFooter: false, generateTaggedPDF: true, generateDocumentOutline: true });
-  save(path.join(repo, 'dist', `cv-${lang}.pdf`), data);
-  await tab.close();
-}
-
 async function still() {
   const tab = await open(1440, 900);
   await load(tab, site + '/');
@@ -101,7 +91,6 @@ async function icons() {
   const mode = process.argv[2] || 'site';
   if (mode === 'site') {
     await preview(path.join(repo, 'dist/og.jpg'));
-    await pdf('en'); await pdf('es');
   } else if (mode === 'static') {
     await still();
     await preview(path.join(repo, 'static/og.jpg'));

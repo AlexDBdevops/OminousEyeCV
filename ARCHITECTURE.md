@@ -24,7 +24,7 @@ seam.go                      ← section breaks (stitched wounds in SVG) and cut
 headers.go                   ← CSP script hashes and _headers
 generator_test.go            ← generator tests (go test ./...)
 tools/serve.js               ← serves dist/ with the real _headers and a real 404, like Pages
-tools/render-assets.js       ← og.jpg and the PDFs (CI, into dist/); eye.webp and favicons (by hand, into static/)
+tools/render-assets.js       ← og.jpg (CI, into dist/); eye.webp and favicons (by hand, into static/)
 tools/machine/               ← eye source; `npm run build` generates static/machine.js
 tools/deploy/                ← Wrangler pinned to an exact version (package.json + package-lock.json)
 docs/                        ← bug-fix video
@@ -63,7 +63,7 @@ The result is a static website: fixed files, no server or database.
 - **Babylonia:** scroll position is the only state. It first takes the eye apart, then moves through the nine `Lab.Layers` pieces in the same order as `machine.js` (eyelid to optic nerve). Selecting a card or eye part scrolls to its position.
 - **Without WebGL, with data saving enabled, or if the graphics driver fails:** `eye.webp` is shown and the pieces become a list. The reason is stored in `<html data-no3d>`. With reduced motion enabled, nothing moves on its own, but the eye still responds to pointer and scroll.
 - **Background (`pcb.js`):** two canvases. One contains the traces, drawn once (at most 1.5× resolution), and moves more slowly than the text; the other holds pulses that advance with scrolling and, when motion is allowed, move on their own too. With reduced motion there is no parallax. It is redrawn only when the window stops resizing. The random seed is fixed. Sections are transparent and the eye canvas is clipped to its own section.
-- **PDF:** a print stylesheet turns the page into a CV of a few pages; CI prints it in headless Chrome in both languages.
+- **Printing:** a print stylesheet turns the page into a CV of a few pages, with Babylonia marked as a personal project. No PDF is published.
 - **Skill bars:** fill with animation when they enter the viewport.
 - **Footer:** actual build commit and date.
 
@@ -79,7 +79,7 @@ The steps are reusable workflows (`.github/workflows/reusable-*.yml`), shared wi
 
 1. **audit** (`workflows-audit.yml`): `zizmor` (security: injection, permissions, unpinned actions) and `actionlint` (correctness and shellcheck) on the workflows.
 2. **test** (`go.yml`): `gofmt`, `go vet`, `go test -race` with coverage, and `govulncheck`.
-3. **build** (in this repository, **without secrets**): decides whether the push touches the site; rebuilds `static/machine.js` from `tools/machine` and fails if it differs from the committed one; `go run .`; serves `dist/` with its real headers (`tools/serve.js`), opens it in headless Chrome and renders `og.jpg` and the two PDFs (`tools/render-assets.js`). If the page throws an error or the CSP blocks anything, the job fails. Uploads `dist/` as an artifact.
+3. **build** (in this repository, **without secrets**): decides whether the push touches the site; rebuilds `static/machine.js` from `tools/machine` and fails if it differs from the committed one; `go run .`; serves `dist/` with its real headers (`tools/serve.js`), opens it in headless Chrome and renders `og.jpg` (`tools/render-assets.js`). If the page throws an error or the CSP blocks anything, the job fails. Uploads `dist/` as an artifact.
 4. **deploy** (`cloudflare-pages.yml`), only if the three jobs above pass. It runs in the GitHub environment `production` on `main` and `preview` elsewhere. Each token is only in the step that uses it. Terraform (exact version, providers from `.terraform.lock.hcl` in read-only mode): `plan` on other branches, `apply` on `main`. Wrangler is installed from its lockfile with `--ignore-scripts` and uploads the artifact: to production on `main`, to `<branch>.alejandro-diaz-benjumea.pages.dev` elsewhere. On `main` it also deploys the `www` branch, which only redirects (Pages treats the `www.` prefix as a branch name).
 5. **prune-branch**: on `main`, once production is deployed successfully, it deletes the branch of the merged pull request (it has been tested in production). If the deploy fails, the branch stays to fix it. This is the only job allowed to write to the repository.
 6. **cleanup** (`cleanup.yml` → `cloudflare-pages-cleanup.yml`): after each deployment, branch deletion or manual run, removes surplus deployments through the Cloudflare API. It keeps the three latest production deployments (for rollback), the latest `www` deployment and one deployment for every branch that still exists.
