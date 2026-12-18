@@ -2,7 +2,7 @@
 
 ## v3.5
 
-- New Projects section between Babylonia and the skills: the two OpenCode plugins I use every day (opencode-work-indicator and opencode-mission-control) and AiRust, marked as in active development. One row per project, sewn to the next like the experience rows: name, tagline and status at the top of the text column, level with a wide preview video. The videos are frame-by-frame recreations of each interface with its real texts (`tools/previews/render.py`), muted, a few hundred KB each, played only while on screen and paused with reduced motion.
+- New Projects section between Babylonia and the skills: the two OpenCode plugins I use every day (opencode-work-indicator and opencode-mission-control) and AiRust, marked as in active development. One row per project, sewn to the next like the experience rows: name, tagline and status at the top of the text column, level with a wide preview video. The plugin videos are frame-by-frame recreations of the OpenCode TUI with their real texts; the AiRust one is built from real screens of the app (version 0.19.7, with my Philips TV) (`tools/previews/render.py`), muted, a few hundred KB each, played only while on screen and paused with reduced motion.
 - Mobile: more scroll to go through the nine Babylonia layers and larger touch targets for the parts.
 - Printing includes the Projects section without the videos.
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Genera los vídeos de la sección Proyectos (OpenCode plugins y AiRust).
 
-No son grabaciones de pantalla: son recreaciones fotograma a fotograma de cada interfaz, con
-los textos reales del código de cada proyecto (work-indicator, mission-control, AiRust). Así
-el vídeo es nítido, ligero, sin datos personales y se puede regenerar idéntico.
+Los dos plugins son recreaciones fotograma a fotograma de la TUI de OpenCode con los textos reales
+de su código. AiRust usa pantallas reales de airust-gui 0.19.7 (tools/previews/airust/, sacadas con
+su modo `--captura … --escena …` y la tele de casa); aquí solo se enmarcan y se añade el puntero.
+Así los vídeos son nítidos, ligeros y se pueden regenerar idénticos.
 
 Sin cabeceras dentro del vídeo: el nombre, el lema y el estado los pone la tarjeta de la web.
 
@@ -421,23 +422,87 @@ def frame_missioncontrol(t):
 
 
 # ───────────────────────────── 3. AiRust ─────────────────────────────
-AR_DUR = 11.0
-APP = (52, 44, 572, 684)
-TV = (640, 120, 1236, 455)
-PIN = "5309"
+# Pantallas reales de airust-gui 0.19.7, sacadas con su propio modo de capturas
+# (`airust-gui --captura x.ppm --escena <escena>`) con la tele de casa (Philips 55PUS8400/12),
+# 8 escritorios y la tele encima del portátil. Aquí solo se enmarcan, se encadenan y se añade
+# el puntero con sus clics.
+AR_DIR = Path(__file__).resolve().parent / "airust"
+AR_DUR = 12.5
+# (escena, desde, puntero: lista de (t, x, y) en píxeles de la captura 1680x887, clic en t)
+AR_SCENES = [
+    ("teles", 0.0, [(0.0, 1250, 560), (1.4, 834, 372)], 1.6),
+    ("editor", 2.0, [(2.0, 834, 372), (3.0, 552, 252), (3.9, 856, 252), (5.6, 1590, 830)], 5.85),
+    ("conectando", 6.2, [(6.2, 1590, 830)], None),
+    ("enviando", 8.2, [(8.2, 1590, 830), (9.8, 880, 420), (11.4, 860, -4)], None),
+]
+_ar = {}
 
 
-def eye_icon(d, cx, cy, r):
-    d.chord((cx - r, cy - r * 0.62, cx + r, cy + r * 0.62), 0, 360, fill=(36, 26, 34), outline=STRONG, width=2)
-    d.ellipse((cx - r * 0.42, cy - r * 0.42, cx + r * 0.42, cy + r * 0.42), fill=FLESH)
-    d.ellipse((cx - r * 0.17, cy - r * 0.17, cx + r * 0.17, cy + r * 0.17), fill=BASE)
+def ar_img(name):
+    if name not in _ar:
+        _ar[name] = Image.open(AR_DIR / f"{name}.png").convert("RGB")
+    return _ar[name]
 
 
-def button(d, box, label, primary=True, pressed=0.0):
-    fill = mix(FLESH, BLOOD, pressed) if primary else PANEL2
-    d.rounded_rectangle(box, 6, fill=fill, outline=None if primary else LINE)
-    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-    text(d, (cx, cy + 6), label, font("notob", 16 if primary else 15), (245, 232, 222) if primary else TEXT, "ms")
+def ar_window(scene_a, scene_b, k):
+    """Ventana completa (barra de título real + contenido), fundiendo de una escena a otra."""
+    content = ar_img(scene_a) if scene_b is None or k <= 0 else Image.blend(ar_img(scene_a), ar_img(scene_b), ease(k))
+    bar = ar_img("titlebar")
+    win = Image.new("RGB", (content.width, bar.height + content.height))
+    win.paste(bar, (0, 0))
+    win.paste(content, (0, bar.height))
+    return win
+
+
+AR_SCALE = 0.72
+AR_W, AR_H = round(1680 * AR_SCALE), round((49 + 887) * AR_SCALE)
+AR_X, AR_Y = (W - AR_W) // 2, (H - AR_H) // 2
+
+
+def ar_pointer(t):
+    for i, (_, t0, path, click) in enumerate(AR_SCENES):
+        nxt = AR_SCENES[i + 1][1] if i + 1 < len(AR_SCENES) else AR_DUR
+        if t0 <= t < nxt:
+            pos = path[0][1:]
+            for (ta, xa, ya), (tb, xb, yb) in zip(path, path[1:]):
+                if t >= tb:
+                    pos = (xb, yb)
+                elif t >= ta:
+                    k = ease((t - ta) / (tb - ta))
+                    pos = (xa + (xb - xa) * k, ya + (yb - ya) * k)
+                    break
+            return pos, click
+    return AR_SCENES[-1][2][-1][1:], None
+
+
+def frame_airust(t):
+    im = BG.copy().convert("RGBA")
+    # escena actual y fundido con la siguiente en los últimos 0,3 s
+    idx = max(i for i, sc in enumerate(AR_SCENES) if sc[1] <= t)
+    name = AR_SCENES[idx][0]
+    nxt = AR_SCENES[idx + 1] if idx + 1 < len(AR_SCENES) else None
+    # cambio seco entre pantallas, como en la app
+    win = ar_window(name, None, 0).resize((AR_W, AR_H), Image.LANCZOS)
+    # sombra y esquinas redondeadas como en KDE
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((AR_X - 2, AR_Y + 10, AR_X + AR_W + 2, AR_Y + AR_H + 14), 12, fill=(0, 0, 0, 150))
+    im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(18)))
+    mask = Image.new("L", (AR_W, AR_H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, AR_W - 1, AR_H - 1), 8, fill=255)
+    im.paste(win, (AR_X, AR_Y), mask)
+    d = ImageDraw.Draw(im)
+    ImageDraw.Draw(im).rounded_rectangle((AR_X, AR_Y, AR_X + AR_W - 1, AR_Y + AR_H - 1), 8, outline=(83, 86, 89), width=1)
+
+    (px, py), click = ar_pointer(t)
+    x, y = AR_X + px * AR_SCALE, AR_Y + (49 + py) * AR_SCALE
+    if click is not None and click <= t < click + 0.45:
+        r = 6 + (t - click) / 0.45 * 22
+        a = 1 - (t - click) / 0.45
+        overlay(im, a, lambda dd, _: dd.ellipse((x - r, y - r, x + r, y + r), outline=FLESH + (255,), width=3))
+    # al final el ratón sale por el borde de arriba, hacia la tele
+    if py > 0:
+        cursor(d, x, y)
+    return im.convert("RGB")
 
 
 def cursor(d, x, y):
@@ -445,148 +510,11 @@ def cursor(d, x, y):
     d.polygon(pts, fill=(240, 234, 228), outline=(20, 16, 24))
 
 
-def tv_desktop(d, box, k, cur=None, win_dx=0):
-    x0, y0, x1, y1 = box
-    sky = mix((10, 8, 14), (34, 22, 44), k)
-    d.rectangle(box, fill=sky)
-    # barra de KDE (común a todos los escritorios virtuales) y dos ventanas
-    d.rectangle((x0, y1 - 22, x1, y1), fill=mix((10, 8, 14), (22, 18, 30), k))
-    for i in range(5):
-        d.rounded_rectangle((x0 + 14 + i * 26, y1 - 17, x0 + 32 + i * 26, y1 - 5), 3, fill=mix((10, 8, 14), (60, 48, 72), k))
-    wx = x0 + 40 + win_dx
-    d.rectangle((wx, y0 + 34, wx + 250, y0 + 190), fill=mix((10, 8, 14), (18, 15, 24), k), outline=mix((10, 8, 14), (64, 52, 76), k))
-    d.rectangle((wx, y0 + 34, wx + 250, y0 + 52), fill=mix((10, 8, 14), (30, 25, 38), k))
-    for i, w in enumerate([150, 200, 120, 180, 90]):
-        d.rectangle((wx + 12, y0 + 66 + i * 22, wx + 12 + w, y0 + 74 + i * 22), fill=mix((10, 8, 14), (FLESH if i == 0 else (110, 98, 120)), k))
-    d.rectangle((x0 + 330, y0 + 70, x1 - 40, y1 - 50), fill=mix((10, 8, 14), (26, 21, 32), k), outline=mix((10, 8, 14), (64, 52, 76), k))
-    d.ellipse((x0 + 400, y0 + 110, x0 + 470, y0 + 180), outline=mix((10, 8, 14), FLESH, k), width=3)
-    text(d, (x0 + 360, y1 - 70), "Escritorio 1", font("noto", 13), mix((10, 8, 14), SOFT, k))
-    if cur:
-        cursor(d, *cur)
-
-
-def frame_airust(t):
-    im = BG.copy().convert("RGBA")
-    d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = APP
-    # ventana de la app
-    d.rounded_rectangle(APP, 12, fill=(16, 13, 21), outline=(48, 38, 58))
-    d.rounded_rectangle((x0, y0, x1, y0 + 38), 12, fill=(23, 19, 30))
-    d.rectangle((x0, y0 + 26, x1, y0 + 38), fill=(23, 19, 30))
-    sending = t >= 6.7
-    win_title = "Airust — enviando a la tele" if sending else ("Airust — preparando el envío…" if t >= 4.7 else "Airust — sin enviar")
-    text(d, ((x0 + x1) / 2, y0 + 25), win_title, font("noto", 14), SOFT, "ms")
-    eye_icon(d, x0 + 46, y0 + 82, 22)
-    text(d, (x0 + 80, y0 + 92), "Airust", font("display", 34), STRONG)
-    text(d, (x0 + 196, y0 + 90), "pantalla y escritorios a la tele", font("noto", 14), SOFT)
-    d.line((x0 + 24, y0 + 122, x1 - 24, y0 + 122), fill=LINE, width=2)
-
-    fx = font("noto", 16)
-    fb = font("notob", 16)
-    cx = x0 + 28
-    yy = y0 + 160
-    # 1) Búsqueda
-    text(d, (cx, yy), "Tele", font("notob", 13), VIOLET)
-    yy += 30
-    if t < 1.4:
-        text(d, (cx, yy), f"{spin(t)}  Buscando tu tele…", fx, TEXT)
-    else:
-        a = ramp(t, 1.4, 0.3)
-        d.rounded_rectangle((cx - 6, yy - 24, x1 - 28, yy + 18), 6, fill=mix((16, 13, 21), PANEL2, a), outline=mix((16, 13, 21), FLESH, a))
-        text(d, (cx + 8, yy + 2), "Philips 55PUS8400", fb, mix(BASE, STRONG, a))
-        paired = "emparejada" if t >= 5.6 else "AirPlay · sin emparejar"
-        text(d, (x1 - 40, yy + 2), paired, font("noto", 13), mix(BASE, GOOD if t >= 5.6 else SOFT, a), "rs")
-    yy += 56
-
-    # 2) Código / conexión / modo
-    if t < 2.3:
-        button(d, (cx, yy, cx + 210, yy + 44), "Enviar a la tele", True, ramp(t, 1.95, 0.12) * (1 - ramp(t, 2.15, 0.12)))
-    elif t < 4.7:
-        text(d, (cx, yy), "Código de la tele", font("notob", 13), VIOLET)
-        text(d, (cx, yy + 28), "Escribe el código de 4 cifras que sale en la tele.", fx, TEXT)
-        typed = sum(1 for k in range(4) if t >= 2.9 + k * 0.4)
-        for k in range(4):
-            bx = cx + k * 62
-            on = k < typed
-            d.rounded_rectangle((bx, yy + 48, bx + 50, yy + 106), 6, fill=PANEL2, outline=FLESH if k == typed else LINE, width=2)
-            if on:
-                text(d, (bx + 25, yy + 88), PIN[k], font("notob", 28), STRONG, "ms")
-    else:
-        text(d, (cx, yy), "Conexión", font("notob", 13), VIOLET)
-        if t < 5.6:
-            text(d, (cx, yy + 30), f"{spin(t)}  Conectando con la tele. Puede tardar medio minuto…", fx, TEXT)
-        else:
-            text(d, (cx, yy + 30), "✓ Conexión segura con la tele lista.", fx, GOOD)
-        yy += 62
-        a = ramp(t, 5.8, 0.3)
-        if a > 0:
-            text(d, (cx, yy), "¿Qué mandas?", font("notob", 13), mix(BASE, VIOLET, a))
-            for i, label in enumerate(["Copiar mi pantalla", "Escritorios extra"]):
-                ry = yy + 30 + i * 34
-                sel = i == 1
-                d.ellipse((cx, ry - 14, cx + 16, ry + 2), outline=mix(BASE, FLESH if sel else SOFT, a), width=2)
-                if sel:
-                    d.ellipse((cx + 4, ry - 10, cx + 12, ry - 2), fill=mix(BASE, FLESH, a))
-                text(d, (cx + 28, ry), label, fx, mix(BASE, STRONG if sel else TEXT, a))
-            text(d, (cx + 230, yy + 64), "¿Cuántos?", fx, mix(BASE, SOFT, a))
-            d.rounded_rectangle((cx + 320, yy + 44, cx + 372, yy + 74), 5, fill=mix(BASE, PANEL2, a), outline=mix(BASE, LINE, a))
-            text(d, (cx + 346, yy + 66), "2", fb, mix(BASE, STRONG, a), "ms")
-            yy += 104
-            if not sending:
-                button(d, (cx, yy, cx + 210, yy + 44), "Enviar a la tele", True, ramp(t, 6.4, 0.12) * (1 - ramp(t, 6.6, 0.1)))
-            else:
-                msg = "Enviando 2 escritorio(s) virtual(es)…" if t < 7.6 else "En la tele. Lleva el ratón hacia la derecha para pasar a los escritorios."
-                for i, l in enumerate(wrap(msg, fx, x1 - cx - 30)):
-                    text(d, (cx, yy + 20 + i * 24), l, fx, TEXT)
-                button(d, (cx, yy + 64, cx + 340, yy + 104), "Devolver a la pantalla del ordenador", False)
-
-    # píldora inferior de estado
-    pill = "enviando a la tele" if sending else ("conectando…" if t >= 4.7 else "sin enviar")
-    pw = text_w(pill, font("noto", 14)) + 54
-    px = (x0 + x1) / 2 - pw / 2
-    d.rounded_rectangle((px, y1 - 52, px + pw, y1 - 20), 16, fill=PANEL2, outline=LINE)
-    dot = GOOD if sending else (FLESH if t >= 4.7 else SOFT)
-    d.ellipse((px + 16, y1 - 41, px + 26, y1 - 31), fill=dot)
-    text(d, (px + 36, y1 - 30), pill, font("noto", 14), TEXT)
-
-    # La tele
-    tx0, ty0, tx1, ty1 = TV
-    d.rounded_rectangle((tx0 - 14, ty0 - 14, tx1 + 14, ty1 + 24), 10, fill=(8, 7, 10), outline=(40, 34, 46))
-    d.polygon([((tx0 + tx1) / 2 - 70, ty1 + 24), ((tx0 + tx1) / 2 + 70, ty1 + 24), ((tx0 + tx1) / 2 + 110, ty1 + 74), ((tx0 + tx1) / 2 - 110, ty1 + 74)], fill=(20, 17, 24))
-    d.rectangle((tx0 + 140, ty1 + 74, tx1 - 140, ty1 + 80), fill=(30, 26, 36))
-    text(d, ((tx0 + tx1) / 2, ty1 + 16), "PHILIPS", font("notob", 11), (90, 84, 96), "ms")
-    if t < 2.3:
-        d.rectangle(TV, fill=(6, 5, 8))
-        text(d, ((tx0 + tx1) / 2, (ty0 + ty1) / 2), "AirPlay", font("noto", 18), (60, 54, 66), "ms")
-    elif t < 4.7:
-        d.rectangle(TV, fill=(18, 18, 22))
-        a = ramp(t, 2.3, 0.3)
-        text(d, ((tx0 + tx1) / 2, ty0 + 120), "Introduce este código en tu dispositivo", font("noto", 18), mix((18, 18, 22), TEXT, a), "ms")
-        text(d, ((tx0 + tx1) / 2, ty0 + 200), "  ".join(PIN), font("notob", 54), mix((18, 18, 22), (240, 240, 240), a), "ms")
-    elif not sending:
-        d.rectangle(TV, fill=(6, 5, 8))
-        text(d, ((tx0 + tx1) / 2, (ty0 + ty1) / 2), f"{spin(t)}", font("noto", 26), (90, 84, 96), "ms")
-    else:
-        k = ramp(t, 6.8, 0.6)
-        # el ratón cruza el borde derecho del portátil y aparece en la tele
-        cur = None
-        if t >= 8.2:
-            p = ease((t - 8.2) / 1.2)
-            cur = (tx0 + 20 + p * 120, ty0 + 60 + p * 10)
-        tv_desktop(d, TV, k, cur, win_dx=int(ease((t - 9.0) / 1.0) * 60) if t >= 9.0 else 0)
-    if sending and 7.6 <= t < 8.2:
-        p = ease((t - 7.6) / 0.6)
-        cursor(d, 440 + p * 150, 520 - p * 120)
-
-    # brillo de la pantalla de la tele
-    return im.convert("RGB")
-
-
 # ───────────────────────────── salida ─────────────────────────────
 VIDEOS = {
     "workindicator": (frame_workindicator, WI_DUR, 9.0),
     "missioncontrol": (frame_missioncontrol, MC_DUR, 8.5),
-    "airust": (frame_airust, AR_DUR, 9.6),
+    "airust": (frame_airust, AR_DUR, 9.9),
 }
 
 
