@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="i" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#2a0a3a"/>
-      <stop offset=".8" stop-color="#ff2fb3"/><stop offset="1" stop-color="#22e6ff"/>
-    </radialGradient>
-    <clipPath id="l"><path d="M6 32 Q32 10 58 32 Q32 54 6 32 Z"/></clipPath>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#07060d"/>
-  <circle cx="32" cy="32" r="29" fill="none" stroke="#ff2fb3" stroke-width="2"/>
-  <path d="M6 32 Q32 10 58 32 Q32 54 6 32 Z" fill="#05040a"/>
-  <g clip-path="url(#l)">
-    <circle cx="32" cy="32" r="12" fill="url(#i)"/>
-    <circle cx="32" cy="32" r="4.6" fill="#000"/>
-    <circle cx="29.6" cy="29.6" r="1.6" fill="#fff"/>
-  </g>
-  <path d="M6 32 Q32 10 58 32 Q32 54 6 32 Z" fill="none" stroke="#22e6ff" stroke-width="2.6" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M2 33C12 12 52 10 62 31 54 54 12 56 2 33z" fill="#8f211c"/><path d="M8 33c9-15 39-16 48-1-8 16-38 18-48 1z" fill="#cdb8a4"/><circle cx="32" cy="32" r="15" fill="#23282a"/><circle cx="32" cy="32" r="12" fill="#6f9496"/><circle cx="32" cy="32" r="7.5" fill="#b0602c"/><circle cx="32" cy="32" r="5.5" fill="#060303"/><circle cx="32" cy="32" r="1.8" fill="#ff2a14"/></svg>

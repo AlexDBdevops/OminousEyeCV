@@ -1,111 +1,129 @@
 name: deploy
-# main publishes to production; any other branch gets its own preview URL, no pull request needed
+# main publishes to production; any other branch gets its own preview URL, no pull request needed.
+# The checks and the deploy are the reusable-*.yml workflows next to this one.
 on:
   push: { branches: ['**'] }
   workflow_dispatch:
 concurrency: deploy-${{ github.ref }}
 # Permisos mínimos del GITHUB_TOKEN: solo lectura del código
 permissions: { contents: read }
-env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-  TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
-  TF_WORKSPACE: ominous-eye-cv
-  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
-  TF_IN_AUTOMATION: "1"
 jobs:
-  deploy:
+  audit:
+    uses: ./.github/workflows/reusable-audit.yml # zizmor: ignore[self-repository] local copy, same commit
+  test:
+    uses: ./.github/workflows/reusable-go.yml # zizmor: ignore[self-repository] local copy, same commit
+    with: { go-version: 1.26.9 }
+
+  # Builds dist/ without any secret: the generator, the 3D bundle, and the preview image taken
+  # from the real page in a headless browser. The deploy receives it as an artifact.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy: ${{ steps.site.outputs.deploy }}
     steps:
-      # Acciones fijadas por SHA (v7.0.1, v7.0.0, v4.0.1); Dependabot las mantiene al día
       - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: Detect site changes
         id: site
         env: { BEFORE: "${{ github.event.before }}" }
         run: |
           # Solo se despliega si el push toca algo que acaba en la web o en su infraestructura.
-          # La documentación, el changelog, VERSION, las utilidades de tools/ y los workflows tag y cleanup no cambian
+          # La documentación, el changelog, VERSION, Dependabot y los workflows tag y cleanup no cambian
           # nada publicado. tools/deploy (Wrangler) sí cuenta: una versión nueva se prueba desplegando.
-          # Los tests se ejecutan igualmente, así que el check deploy sale en verde y se puede fusionar.
+          # Las comprobaciones se ejecutan igualmente, así que los checks salen en verde y se puede fusionar.
           deploy=true
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             if [ -n "${BEFORE//0/}" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE
             else base=$(git merge-base origin/main HEAD 2>/dev/null || true); fi
             if [ -n "$base" ] && [ "$base" != "$(git rev-parse HEAD)" ]; then
-              site=$(git diff --name-only "$base" HEAD | grep -Ev '^(README\.md|ARCHITECTURE\.md|CHANGELOG\.md|LICENSE|VERSION|\.gitignore|docs/|tools/(ci/|build_single\.sh|render-assets\.js|cleanup-deployments\.sh)|\.github/dependabot\.yml|\.github/workflows/(tag|cleanup)\.yml)' || true)
+              site=$(git diff --name-only "$base" HEAD | grep -Ev '^(README\.md|ARCHITECTURE\.md|CHANGELOG\.md|LICENSE|VERSION|\.gitignore|docs/|\.github/dependabot\.yml|\.github/workflows/(tag|cleanup)\.yml)' || true)
               [ -n "$site" ] || deploy=false
             fi
           fi
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           [ "$deploy" = true ] || echo "Solo cambian archivos que no son la web: se comprueba pero no se despliega." >> "$GITHUB_STEP_SUMMARY"
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
-        with: { go-version: '1.26.9', cache: false }   # versión exacta: govulncheck avisa cuando haga falta subirla
-      - name: Lint and test
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: 1.26.9, cache: false }
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26.15.0, package-manager-cache: false }
+      - name: Check the 3D bundle matches its source
         run: |
-          test -z "$(gofmt -l .)" || { gofmt -l .; echo "gofmt: files need formatting"; exit 1; }
-          go vet ./...
-          go test ./...
-      - name: Audit workflows and dependencies
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          # Versiones fijadas en tools/ci (requirements.txt con hashes, go.mod/go.sum); Dependabot propone las nuevas
-          python3 -m pip install --quiet --require-hashes --no-deps -r tools/ci/requirements.txt
-          zizmor .github/workflows/
-          go -C tools/ci tool govulncheck -C "$GITHUB_WORKSPACE" ./...
+          # static/machine.js is committed; rebuilding it from tools/machine must give the same bytes
+          npm ci --prefix tools/machine --ignore-scripts --no-audit --no-fund
+          npm run --prefix tools/machine build
+          git diff --exit-code --stat static/machine.js || { echo "::error::static/machine.js is not the build of tools/machine: run npm run build there and commit"; exit 1; }
       - name: Build site
-        run: go run .            # genera dist/ con el tema de content/theme.txt
-      - name: Check deploy credentials
-        id: cf
-        env: { SITE: "${{ steps.site.outputs.deploy }}" }
+        run: go run .
+      - name: Render the preview image from the real page
         run: |
-          if [ "$SITE" != true ]; then echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$TF_TOKEN_app_terraform_io" ] || [ -z "$TF_CLOUD_ORGANIZATION" ]; then
-            echo "Faltan credenciales de Cloudflare o HCP Terraform: solo se compila." >> "$GITHUB_STEP_SUMMARY"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else echo "ready=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
-        if: steps.cf.outputs.ready == 'true'
-        with: { terraform_wrapper: false }
-      - name: Validate infrastructure
-        if: steps.cf.outputs.ready == 'true'
-        run: |
-          terraform -chdir=infra init -input=false
-          terraform -chdir=infra fmt -check
-          terraform -chdir=infra validate
-      - name: Plan infrastructure (preview)
-        if: steps.cf.outputs.ready == 'true' && github.ref != 'refs/heads/main'
-        run: terraform -chdir=infra plan -input=false -lock-timeout=60s
-      - name: Apply infrastructure (production)
-        if: steps.cf.outputs.ready == 'true' && github.ref == 'refs/heads/main'
-        run: terraform -chdir=infra apply -input=false -auto-approve -lock-timeout=60s
-      - name: Install pinned Wrangler
-        if: steps.cf.outputs.ready == 'true'
-        run: npm ci --prefix tools/deploy --no-audit --no-fund
-      - name: Deploy to Cloudflare Pages
-        if: steps.cf.outputs.ready == 'true'
-        env: { BRANCH: "${{ github.ref_name }}" }
-        run: |
-          PROJECT=$(terraform -chdir=infra output -raw project_name)
-          tools/deploy/node_modules/.bin/wrangler pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" | tee out.txt
-          echo "URL: $(grep -Eo 'https://[^ ]+\.pages\.dev' out.txt | tail -1)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Redirect www (production)
-        if: steps.cf.outputs.ready == 'true' && github.ref == 'refs/heads/main'
-        run: |
-          # www.<project>.pages.dev is treated as a branch alias; deploy a tiny "www" branch that only redirects
-          PROJECT=$(terraform -chdir=infra output -raw project_name)
-          mkdir -p www
-          printf '/ https://%s.pages.dev/ 301\n/* https://%s.pages.dev/:splat 301\n' "$PROJECT" "$PROJECT" > www/_redirects
-          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=https://%s.pages.dev/"><title>Redirecting</title><a href="https://%s.pages.dev/">%s.pages.dev</a>\n' "$PROJECT" "$PROJECT" "$PROJECT" > www/index.html
-          tools/deploy/node_modules/.bin/wrangler pages deploy www --project-name "$PROJECT" --branch www
-  # Limpieza de despliegues viejos al terminar, con o sin éxito (antes era un workflow_run, que zizmor marca como inseguro)
-  cleanup:
+          # The page is served with its real _headers (CSP included); the render fails if the page
+          # throws or the CSP blocks anything, so a broken policy never reaches Cloudflare.
+          node tools/serve.js 8099 &
+          google-chrome --headless=new --user-data-dir="$RUNNER_TEMP/chrome" --remote-debugging-port=9333 --use-angle=swiftshader --enable-unsafe-swiftshader --lang=en-US --no-first-run about:blank &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:9333/json/version >/dev/null && curl -sf http://127.0.0.1:8099/ >/dev/null && break; sleep 1; done
+          node tools/render-assets.js site
+          [ "$(stat -c%s dist/og.jpg)" -gt 30000 ] || { echo "::error::dist/og.jpg looks empty"; exit 1; }
+          echo "Preview image and CSP check: OK" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          include-hidden-files: true # .well-known/security.txt
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    needs: [audit, test, build]
+    if: needs.build.outputs.deploy == 'true'
+    uses: ./.github/workflows/reusable-pages.yml # zizmor: ignore[self-repository] local copy, same commit
+    with:
+      # production solo admite main (regla de rama del entorno) y guarda sus propios tokens
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      terraform-version: 1.17.3
+      tf-organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      tf-workspace: ominous-eye-cv
+      www-redirect: true
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+
+  # Tras fusionar en main y publicar con éxito, la rama del PR ya está probada en producción: se borra.
+  # Al borrarla, cleanup.yml (evento delete) quita también su preview. Si el despliegue falla, la rama
+  # se queda para arreglarla. Solo este job puede escribir en el repositorio.
+  prune-branch:
     needs: deploy
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/cleanup.yml  # zizmor: ignore[self-repository] la sintaxis local clásica, más legible
+    if: github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, pull-requests: read }
+    steps:
+      - name: Delete the merged branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Pull requests merged into main by this commit, from branches of this same repository
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq ".[] | select(.merged_at != null and .base.ref == \"main\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .head.ref" |
+          while read -r branch; do
+            [ -n "$branch" ] && [ "$branch" != main ] || continue
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" 2>/dev/null; then
+              echo "Branch $branch deleted after a successful production deploy" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Branch $branch was already gone" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+  # Limpieza de despliegues viejos al terminar, con o sin éxito. Va después de prune-branch: un borrado
+  # hecho con GITHUB_TOKEN no dispara cleanup.yml, así que la preview de la rama borrada se quita aquí.
+  cleanup:
+    needs: [deploy, prune-branch]
+    if: ${{ !cancelled() && needs.deploy.result != 'skipped' }}
+    uses: ./.github/workflows/cleanup.yml # zizmor: ignore[self-repository] la sintaxis local clásica, más legible
     secrets: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }

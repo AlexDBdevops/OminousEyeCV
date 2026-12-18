@@ -1,46 +1,103 @@
-// Genera static/og.png (1200x630) con el estilo de la v2, y los iconos apple-touch-icon / favicon-32.
-// Uso: go run . && NODE_PATH=$(npm root -g) node tools/render-assets.js
-const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
-const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist');
-(async()=>{
-  const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-  const svg=html.match(/<svg id="art"[\s\S]*?<\/svg>/)[0];
-  const banner=html.match(/<div class="banner bt" data-lang="es">([\s\S]*?)<\/div>/)[1];
-  const og=`<!doctype html><html lang="es"><head><meta charset="utf-8">
-<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="variant-a.css">
-<style>
-html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body.v-a{display:grid;grid-template-columns:540px 1fr;align-items:center;gap:28px;padding:0 56px 0 36px;box-sizing:border-box;
- background:radial-gradient(ellipse at 22% 50%,var(--bg2) 0,var(--bg) 72%)}
-#art{width:540px!important;height:540px!important;overflow:visible}
-#eyeball{animation:none}
-.t{min-width:0;display:grid;gap:10px}
-.p{font-family:var(--mono);font-size:19px;color:var(--bone)}.p span{color:var(--a)}
-.t h1{font-family:var(--display);font-weight:800;font-size:58px;line-height:.95;letter-spacing:-.02em;margin:6px 0 0;color:var(--bone)}
-.r{font-family:var(--mono);font-size:20px;color:var(--a3)}
-.e{font-family:var(--mono);font-size:17px;color:var(--bone);margin-top:6px}.e span{color:var(--a)}
-.b{color:var(--a3)}.b svg{display:block;width:100%;height:auto;fill:currentColor;filter:blur(.35px) drop-shadow(0 0 3px color-mix(in srgb,var(--a3) 70%,transparent)) drop-shadow(0 0 10px color-mix(in srgb,var(--a3) 40%,transparent))}
-.k{font-family:var(--mono);font-size:18px;color:var(--bone);opacity:.85;margin-top:4px}
-.u{font-family:var(--mono);font-size:18px;color:var(--mut)}
-</style></head><body class="v-a">${svg}
-<div class="t"><div class="p"><span>alejandro@ops:~$</span> ./AlexDBdevopsCV.sh</div>
-<h1>Alejandro<br>Díaz Benjumea</h1><div class="r">&gt; sysadmin · devops</div>
-<div class="e"><span>alejandro@ops:~$</span> echo "\\: I E N V E N | DOS"</div><div class="b">${banner}</div>
-<div class="k">Linux · Docker · Kubernetes · GitOps</div><div class="u">alejandro-diaz-benjumea.pages.dev</div></div></body></html>`;
-  const tmp=path.join(dist,'_og.html');fs.writeFileSync(tmp,og);
-  const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
-  const p=await b.newPage({viewport:{width:1200,height:630}});
-  await p.goto('file://'+tmp);await p.evaluate(()=>document.fonts.ready);
-  await p.evaluate(()=>{const d=document.getElementById('disc');d.style.transition='none';d.style.transform='rotate(-90deg)';
-    document.querySelectorAll('.sector')[0].classList.add('on');document.getElementById('iris').setAttribute('transform','translate(30 6)')});
-  await p.waitForTimeout(300);
-  await p.screenshot({path:path.join(root,'static/og.png')});
-  fs.unlinkSync(tmp);
-  const fav=fs.readFileSync(path.join(root,'static/favicon.svg'),'utf8');
-  for(const [n,s] of [['apple-touch-icon.png',180],['favicon-32.png',32]]){
-    const q=await b.newPage({viewport:{width:s,height:s}});
-    await q.setContent(`<html><body style="margin:0;background:#07060d">${fav.replace('<svg ','<svg width="'+s+'" height="'+s+'" ')}</body></html>`);
-    await q.screenshot({path:path.join(root,'static',n)});
+// Renders images and documents from the real page, so they always show the site as it is.
+// Without dependencies: talks to a headless Chromium through its debugging port.
+//
+//   node tools/render-assets.js site     → dist/og.jpg (social preview), and fails if the page throws or the CSP blocks anything.
+//                                          CI runs this on every build.
+//   node tools/render-assets.js static   → static/eye.webp (the eye without 3D), static/og.jpg (local copy)
+//                                          and the icons. Run by hand, then commit.
+//
+// Before: go run . && node tools/serve.js &
+//         chromium --headless=new --remote-debugging-port=9333 --use-angle=swiftshader --enable-unsafe-swiftshader &
+const fs = require('fs'), path = require('path');
+const chrome = process.env.CHROME || 'http://127.0.0.1:9333', site = process.env.SITE || 'http://127.0.0.1:8099';
+const repo = path.resolve(__dirname, '..'), wait = ms => new Promise(r => setTimeout(r, ms));
+const problems = [];
+
+async function open(width, height) {
+  const tab = await (await fetch(`${chrome}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(tab.webSocketDebuggerUrl), pending = {};
+  let id = 0;
+  await new Promise(r => { ws.onopen = r });
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (pending[d.id]) { pending[d.id](d); return }
+    // What the page complains about: uncaught errors and anything the CSP blocked
+    if (d.method === 'Runtime.exceptionThrown') problems.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+    if (d.method === 'Log.entryAdded' && /Content.Security.Policy|Refused to/i.test(d.params.entry.text)) problems.push(d.params.entry.text);
+  };
+  const call = (method, params) => new Promise((resolve, reject) => {
+    pending[++id] = d => d.error ? reject(new Error(`${method}: ${d.error.message}`)) : resolve(d.result);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  await call('Runtime.enable'); await call('Log.enable');
+  // Runs code in the page and fails loudly if it throws
+  const run = async expression => {
+    const r = await call('Runtime.evaluate', { expression, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(`${expression.slice(0, 60)}…: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
+    return r.result.value;
+  };
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  return { call, run, close: () => fetch(`${chrome}/json/close/${tab.id}`) };
+}
+
+// Loads a page and waits until the loader is gone and the eye has had time to fade in
+async function load(tab, url) {
+  await tab.call('Page.navigate', { url });
+  for (let t = 0; t < 40; t++) {
+    await wait(500);
+    if (await tab.run(`document.readyState==='complete'&&!document.documentElement.classList.contains('booting')`)) break;
   }
-  await b.close();console.log('ok');
-})();
+  // The eye closes up after it appears; on a CI runner without a GPU that takes several seconds
+  await wait(Number(process.env.SETTLE_MS || 8000));
+}
+
+const save = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); console.log('wrote', path.relative(repo, file)) };
+// The CSP forbids inline <style>, so the tweaks for the pictures go in through the CSSOM
+const hide = css => `{const s=new CSSStyleSheet();s.replaceSync(${JSON.stringify(css)});document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]}`;
+
+async function preview(file) {
+  const tab = await open(1200, 630);
+  await load(tab, site + '/');
+  await tab.run(`document.documentElement.lang='en';` + hide('::-webkit-scrollbar,.top,.go,.skip{display:none}'));
+  await wait(400);
+  const { data } = await tab.call('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
+  save(file, data);
+  await tab.close();
+}
+
+async function still() {
+  const tab = await open(1440, 900);
+  await load(tab, site + '/');
+  await tab.call('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+  await tab.run(hide('::-webkit-scrollbar,.top,.hero>*,.board,.skip{visibility:hidden}html{background:none!important}'));
+  await wait(400);
+  const { data } = await tab.call('Page.captureScreenshot', { format: 'webp', quality: 82, clip: { x: 690, y: 60, width: 750, height: 780, scale: 1.2 } });
+  save(path.join(repo, 'static/eye.webp'), data);
+  await tab.close();
+}
+
+async function icons() {
+  const icon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(repo, 'static/favicon.svg')).toString('base64');
+  for (const [file, size, inset] of [['apple-touch-icon.png', 180, 12], ['favicon-32.png', 32, 0]]) {
+    const tab = await open(size, size);
+    await tab.call('Page.navigate', { url: 'data:text/html,' + encodeURIComponent(`<body style="margin:0;background:#0e0b13"><img src="${icon}" style="position:fixed;inset:${inset}%;width:${100 - 2 * inset}%">`) });
+    await wait(500);
+    save(path.join(repo, 'static', file), (await tab.call('Page.captureScreenshot', { format: 'png' })).data);
+    await tab.close();
+  }
+}
+
+(async () => {
+  const mode = process.argv[2] || 'site';
+  if (mode === 'site') {
+    await preview(path.join(repo, 'dist/og.jpg'));
+  } else if (mode === 'static') {
+    await still();
+    await preview(path.join(repo, 'static/og.jpg'));
+    await icons();
+  } else throw new Error('mode is "site" or "static"');
+  if (problems.length) {
+    console.error('The page reported problems:\n- ' + [...new Set(problems)].join('\n- '));
+    process.exit(1);
+  }
+})().catch(e => { console.error(e); process.exit(1) });

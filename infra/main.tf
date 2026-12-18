@@ -2,7 +2,7 @@
 # Estado remoto en HCP Terraform (plan gratuito). Organización y workspace llegan por
 # variables de entorno: TF_CLOUD_ORGANIZATION y TF_WORKSPACE (ver el workflow).
 terraform {
-  required_version = ">= 1.6"
+  required_version = "~> 1.17.0"
   cloud {}
   required_providers {
     cloudflare = {

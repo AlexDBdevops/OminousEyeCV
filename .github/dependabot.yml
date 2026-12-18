@@ -2,7 +2,7 @@ version: 2
 # Cada mes, PRs con versiones nuevas de todo lo que usa el despliegue. cooldown: solo versiones publicadas
 # hace al menos 7 días, para no coger una recién comprometida antes de que se detecte.
 updates:
-  - package-ecosystem: github-actions
+  - package-ecosystem: github-actions   # acciones y los workflows reutilizables de AlexDBdevops/ci
     directory: /
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
@@ -10,15 +10,11 @@ updates:
     directory: /infra
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
-  - package-ecosystem: npm          # Wrangler
+  - package-ecosystem: npm              # Wrangler
     directory: /tools/deploy
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
-  - package-ecosystem: pip          # zizmor
-    directory: /tools/ci
-    schedule: { interval: monthly }
-    cooldown: { default-days: 7 }
-  - package-ecosystem: gomod        # govulncheck
-    directory: /tools/ci
+  - package-ecosystem: npm              # three.js y esbuild: lo que acaba en la web dentro de machine.js
+    directory: /tools/machine
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
