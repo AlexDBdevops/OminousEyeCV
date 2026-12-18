@@ -12,7 +12,7 @@
 - Security: no `unsafe-inline` left in the CSP, cross-origin isolation (COEP), `security.txt`, and long caching for assets with hashed names.
 - CI/CD moved to reusable workflows (`.github/workflows/reusable-*.yml`): secrets per step, a build that never sees them, a `production` environment only for `main`, Terraform and Node.js pinned with a provider lock file, actionlint next to zizmor, a check that the 3D bundle matches its source, and the real page opened in headless Chrome on every build, which renders the preview image and fails if the CSP blocks anything. Releases now get GitHub release notes.
 - Built with OpenCode, and the site says so.
-- Dependencies: three.js 0.187.0, actions/setup-go 7.1.0, wrangler 4.167.0 (brings undici 7.30.2) and zizmor 1.33.1.
+- Dependencies: three.js 0.187.0, actions/setup-go 7.1.0, wrangler 4.172.1 (brings undici 7.30.2 and ws 8.23.1, closing the open Dependabot alerts) and zizmor 1.33.1.
 
 ## v3.3.1
 
