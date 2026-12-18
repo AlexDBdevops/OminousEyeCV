@@ -4,7 +4,7 @@
 // The palette is Ominous violet and plum over a black solder mask.
 const P = 15, ROWS = 96, TILE = P * ROWS; // grid pitch, and the height after which the board repeats
 const SPARE = 240, STEP = 1000 / 30; // pulse texture refresh; the canvases themselves track scroll on every animation frame
-const SPEED = 0.45; // the board moves slower than the text, so it reads as something behind it
+const DRIFT = 0.45; // the board moves slower than the text, so it reads as something behind it
 const COLOURS = {
   violet: { trace: '#221836', pad: '#35264f', pulse: '150,112,214' }, // the brand purple
   plum: { trace: '#2d1a2c', pad: '#432640', pulse: '190,108,168' }, // the red seams, toned down
@@ -110,11 +110,13 @@ function weave(g, lanes, tiles) {
 
 export function board(still, rain, calm) {
   const a = still.getContext('2d', { alpha: false }), b = rain.getContext('2d');
+  // With reduced motion there is no parallax: the board scrolls with the page like any background
+  const SPEED = calm ? 1 : DRIFT;
   let w = 0, h = 0, lanes = [], time = 0, last = 0, ticking = false, rainTop = NaN, rainAt = 0, later = 0, scrollFrame = 0;
 
   function lay() {
     w = innerWidth; h = innerHeight;
-    const ratio = Math.min(2, devicePixelRatio || 1);
+    const ratio = Math.min(1.5, devicePixelRatio || 1); // a 2x board is ~50 MB for a dim background
     still.width = w * ratio; still.height = (h + TILE) * ratio;
     still.style.height = h + TILE + 'px';
     rain.width = w; rain.height = h + 2 * SPARE;
@@ -200,6 +202,11 @@ export function board(still, rain, calm) {
   lay(); slide(); wake();
   addEventListener('scroll', onScroll, { passive: true });
   // Phones change the height every time their address bar hides: lay a new board only if it falls short
-  addEventListener('resize', () => { if (innerWidth !== width || innerHeight > h) { width = innerWidth; lay(); slide() } });
+  // and wait until the window stops changing: laying the board is the expensive part
+  let settle = 0;
+  addEventListener('resize', () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => { if (innerWidth !== width || innerHeight > h) { width = innerWidth; lay(); slide() } }, 150);
+  });
   document.addEventListener('visibilitychange', wake);
 }

@@ -9,7 +9,19 @@ const bootCopy = [
   ['Eye online', 'Ojo en línea'],
 ];
 let bootTarget = 8, bootValue = 0;
-const bootText = index => { bootLabel.textContent = bootCopy[index][root.lang === 'es' ? 1 : 0] };
+// Both languages stay in the label, so switching language while it loads still works
+const bootText = index => bootLabel.replaceChildren(...bootCopy[index].map((text, i) => {
+  const span = document.createElement('span');
+  span.dataset.lang = i ? 'es' : 'en'; span.textContent = text;
+  return span;
+}));
+// Until the page is shown, screen readers and the keyboard stay out of what is underneath
+const main = $('main');
+main.inert = true; main.setAttribute('aria-busy', 'true');
+// Never more than a few seconds behind the loader: if the eye is slow, the text goes first
+// and the eye fades in when it is ready (the inline script in <head> is the last resort).
+setTimeout(finishBoot, 4500);
+
 const paintBoot = () => {
   bootValue += (bootTarget - bootValue) * 0.045;
   const value = Math.min(99, Math.floor(bootValue));
@@ -28,6 +40,7 @@ async function finishBoot() {
   requestAnimationFrame(() => {
     boot.classList.add('leaving');
     root.classList.remove('booting');
+    main.inert = false; main.removeAttribute('aria-busy');
     setTimeout(() => boot.remove(), 900);
   });
 }
@@ -36,9 +49,19 @@ async function finishBoot() {
 import('./pcb.js').then(m => m.board($('#still-board'), $('#rain'), reducedMotion));
 
 // Language
-$('#lang').addEventListener('click', () => {
+// Each language has its own address (/ and /es/); the switch changes the text in place and keeps
+// the address in step, so a copied link opens in the language that was on screen.
+const showLang = () => {
+  const path = root.lang === 'es' ? '/es/' : '/', link = $('#lang');
+  if (location.pathname !== path && (location.pathname === '/' || location.pathname === '/es/')) history.replaceState(null, '', path + location.hash);
+  link.href = root.lang === 'es' ? '/' : '/es/';
+};
+showLang();
+$('#lang').addEventListener('click', e => {
+  e.preventDefault();
   root.lang = root.lang === 'es' ? 'en' : 'es';
   try { localStorage.setItem('lang', root.lang) } catch (e) { /* private mode */ }
+  showLang();
 });
 
 // DevOps / Sysadmin
@@ -67,8 +90,10 @@ picks.forEach((b, i) => b.addEventListener('click', () => choose(i)));
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => choose(i));
   t.addEventListener('keydown', e => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (step) { const n = (i + step + tabs.length) % tabs.length; choose(n); tabs[n].focus() }
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const n = (to + tabs.length) % tabs.length; choose(n); tabs[n].focus();
   });
 });
 
@@ -99,7 +124,9 @@ function sync() {
   current = i;
   layers.forEach((l, j) => { l.classList.toggle('on', j === i); l.querySelector('button').toggleAttribute('aria-current', j === i) });
 }
-addEventListener('scroll', sync, { passive: true });
+let syncing = 0;
+const onScroll = () => { if (!syncing) syncing = requestAnimationFrame(() => { syncing = 0; sync() }) };
+addEventListener('scroll', onScroll, { passive: true });
 sync();
 
 const canvas = $('#machine');
@@ -128,7 +155,7 @@ function view() {
 function flat(why) {
   root.classList.add('no3d');
   root.dataset.no3d = why;
-  removeEventListener('scroll', sync);
+  removeEventListener('scroll', onScroll);
   layers.forEach(l => l.classList.remove('on'));
 }
 try {

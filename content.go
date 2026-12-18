@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 )
@@ -98,11 +99,19 @@ func loadContent(file string) (Content, error) {
 	if err != nil {
 		return c, err
 	}
-	if err := json.Unmarshal(b, &c); err != nil {
+	// A misspelt key would otherwise vanish silently and leave an empty text on the page
+	if err := strictDecoder(b).Decode(&c); err != nil {
 		return c, fmt.Errorf("%s: %w", file, err)
 	}
 	for i := range c.Sectors {
 		c.Sectors[i].Index = i
 	}
 	return c, nil
+}
+
+// strictDecoder rejects keys the Content type does not know, such as a misspelt "Titel".
+func strictDecoder(b []byte) *json.Decoder {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	return dec
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 · {{.C.Name}}</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0b13">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{index .Assets "style.css"}}">
+<script>try{var s=localStorage.getItem('lang');document.documentElement.lang=s==='es'||s==='en'?s:/^es\b/i.test(navigator.language||'')?'es':'en'}catch(e){}</script>
+</head>
+<body>
+<main class="lost">
+  <h1>404</h1>
+  <p>{{ui "notfound"}}</p>
+  <a class="btn" href="/">{{ui "home"}}</a>
+</main>
+</body>
+</html>

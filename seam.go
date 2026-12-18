@@ -49,14 +49,14 @@ func seam(seed int64, at, open float64) template.HTML {
 	trace := func(f func(float64) float64, dy float64) string {
 		var sb strings.Builder
 		for x := -20.0; x <= seamW+20; x += 8 {
-			fmt.Fprintf(&sb, " %.0f,%.1f", x, f(x)+dy)
+			fmt.Fprintf(&sb, " %.0f,%.0f", x, f(x)+dy)
 		}
 		return sb.String()
 	}
 	back := func(f func(float64) float64) string {
 		var sb strings.Builder
 		for x := seamW + 20; x >= -20; x -= 8 {
-			fmt.Fprintf(&sb, " %.0f,%.1f", x, f(x))
+			fmt.Fprintf(&sb, " %.0f,%.0f", x, f(x))
 		}
 		return sb.String()
 	}

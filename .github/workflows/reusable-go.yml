@@ -1,0 +1,48 @@
+# Shared workflow, copied from a private repository of reusable workflows: GitHub does not let a
+# public repository call workflows from a private one. Keep the copies in step.
+name: go
+# Checks a Go module: formatting, go vet, tests with coverage and known vulnerabilities (govulncheck).
+# The Go version is exact on purpose: govulncheck says when the toolchain itself needs an update.
+on:
+  workflow_call:
+    inputs:
+      go-version:
+        description: Exact Go version, e.g. 1.26.9
+        type: string
+        required: true
+      working-directory:
+        description: Directory of the module
+        type: string
+        default: .
+permissions: { contents: read }
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: "${{ inputs.working-directory }}" }
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: "${{ inputs.go-version }}", cache: false }
+      - name: Format
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "::error::gofmt: these files need formatting"; echo "$unformatted"; exit 1; fi
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: |
+          go test -race -coverprofile="$RUNNER_TEMP/cover.out" ./...
+          echo "Coverage: $(go tool cover -func="$RUNNER_TEMP/cover.out" | awk '/^total:/{print $3}')" >> "$GITHUB_STEP_SUMMARY"
+      - name: Known vulnerabilities
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          go-version-input: ${{ inputs.go-version }}
+          check-latest: false
+          cache: false
+          repo-checkout: false
+          work-dir: ${{ inputs.working-directory }}

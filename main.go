@@ -1,31 +1,41 @@
 // OminousEyeCV: static generator for a bilingual CV site.
-// It reads content/content.json, renders templates/index.html.tmpl and writes dist/,
+// It reads content/content.json, renders templates/*.tmpl and writes dist/,
 // ready to be published on Cloudflare Pages.
 package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
 )
 
-//go:embed templates/*.tmpl static/* content/*.json
+//go:embed templates/*.tmpl static/* static/fonts/* static/icons/* content/*.json
 var fsys embed.FS
 
-const out = "dist"
+// out is where the site is written; tests point it at a temporary directory.
+var out = "dist"
+
+// Site is the production address: canonical URLs, sitemap and security.txt use it.
+const Site = "https://alejandro-diaz-benjumea.pages.dev"
+
+// Pages: the same CV in each language, each at its own URL so both can be indexed.
+var pages = []struct{ Lang, Path string }{{"en", "/"}, {"es", "/es/"}}
 
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	fmt.Println("dist/ generated")
+	fmt.Println(out + "/ generated")
 }
 
 func run() error {
@@ -33,28 +43,59 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	v := View{C: c, B: buildInfo()}
+	b := buildInfo()
+	if err := os.RemoveAll(out); err != nil {
+		return err
+	}
+	for _, d := range []string{"fonts", "assets", "es", ".well-known"} {
+		if err := os.MkdirAll(filepath.Join(out, d), 0o755); err != nil {
+			return err
+		}
+	}
 
-	var page bytes.Buffer
-	if err := renderIndex(&page, v); err != nil {
+	assets, err := writeAssets()
+	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(out, "fonts"), 0o755); err != nil {
+
+	var html [][]byte
+	for _, p := range pages {
+		var page bytes.Buffer
+		if err := renderIndex(&page, View{C: c, B: b, Lang: p.Lang, Path: p.Path, Assets: assets}); err != nil {
+			return err
+		}
+		if err := write(path.Join(p.Path, "index.html"), page.Bytes()); err != nil {
+			return err
+		}
+		html = append(html, page.Bytes())
+	}
+	var notFound bytes.Buffer
+	if err := renderPage(&notFound, "404.html.tmpl", View{C: c, B: b, Lang: "en", Path: "/404", Assets: assets}); err != nil {
 		return err
 	}
-	if err := write("index.html", page.Bytes()); err != nil {
+	if err := write("404.html", notFound.Bytes()); err != nil {
 		return err
 	}
+	html = append(html, notFound.Bytes())
 
 	tmpl, err := fsys.ReadFile("static/headers.txt")
 	if err != nil {
 		return err
 	}
-	if err := write("_headers", headersFile(tmpl, page.Bytes())); err != nil {
+	if err := write("_headers", headersFile(tmpl, html...)); err != nil {
+		return err
+	}
+	if err := write("robots.txt", []byte("User-agent: *\nAllow: /\n\nSitemap: "+Site+"/sitemap.xml\n")); err != nil {
+		return err
+	}
+	if err := write("sitemap.xml", sitemap(b.Date)); err != nil {
+		return err
+	}
+	if err := write(".well-known/security.txt", securityTxt(c.Email, b.Time)); err != nil {
 		return err
 	}
 
-	// Self-hosted fonts and the remaining static files.
+	// Self-hosted fonts and the remaining static files, which keep their names.
 	err = fs.WalkDir(fsys, "static/fonts", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -64,12 +105,65 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	for _, n := range []string{"style.css", "app.js", "machine.js", "pcb.js", "eye.webp", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.png"} {
+	for _, n := range []string{"eye.webp", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og.jpg"} {
 		if err := copyStatic("static/"+n, n); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// writeAssets copies the CSS and the scripts to assets/ under names that carry a hash of their
+// content, so they can be cached for a year: a new version is a new name. app.js imports the other
+// two scripts, so those go first and app.js is rewritten to point at their hashed names.
+func writeAssets() (map[string]string, error) {
+	names := map[string]string{}
+	for _, n := range []string{"pcb.js", "machine.js", "style.css", "app.js"} {
+		b, err := fsys.ReadFile("static/" + n)
+		if err != nil {
+			return nil, err
+		}
+		if n == "app.js" {
+			for _, dep := range []string{"pcb.js", "machine.js"} {
+				from, to := "'./"+dep+"'", "'./"+path.Base(names[dep])+"'"
+				if !bytes.Contains(b, []byte(from)) {
+					return nil, fmt.Errorf("app.js no longer imports %s", from)
+				}
+				b = bytes.ReplaceAll(b, []byte(from), []byte(to))
+			}
+		}
+		sum := sha256.Sum256(b)
+		ext := path.Ext(n)
+		names[n] = "/assets/" + strings.TrimSuffix(n, ext) + "." + hex.EncodeToString(sum[:])[:10] + ext
+		if err := write(names[n], b); err != nil {
+			return nil, err
+		}
+	}
+	return names, nil
+}
+
+func sitemap(date string) []byte {
+	var sb strings.Builder
+	sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	sb.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
+	for _, p := range pages {
+		fmt.Fprintf(&sb, "  <url><loc>%s%s</loc><lastmod>%s</lastmod>", Site, p.Path, date)
+		for _, alt := range pages {
+			fmt.Fprintf(&sb, `<xhtml:link rel="alternate" hreflang="%s" href="%s%s"/>`, alt.Lang, Site, alt.Path)
+		}
+		sb.WriteString("</url>\n")
+	}
+	sb.WriteString("</urlset>\n")
+	return []byte(sb.String())
+}
+
+// securityTxt follows RFC 9116. It expires a year after each build, so it never goes stale while
+// the site keeps being deployed.
+func securityTxt(email string, now time.Time) []byte {
+	return []byte("Contact: mailto:" + email + "\n" +
+		"Expires: " + now.AddDate(1, 0, 0).Format(time.RFC3339) + "\n" +
+		"Preferred-Languages: es, en\n" +
+		"Canonical: " + Site + "/.well-known/security.txt\n")
 }
 
 // buildInfo returns the short commit (GITHUB_SHA in CI, git locally) and today's date.
@@ -85,7 +179,8 @@ func buildInfo() BuildInfo {
 	if len(sha) > 7 {
 		sha = sha[:7]
 	}
-	return BuildInfo{SHA: sha, Date: time.Now().UTC().Format("2006-01-02")}
+	now := time.Now().UTC().Truncate(time.Second)
+	return BuildInfo{SHA: sha, Date: now.Format("2006-01-02"), Time: now}
 }
 
 func envOr(k, def string) string {
@@ -96,7 +191,7 @@ func envOr(k, def string) string {
 }
 
 func write(name string, b []byte) error {
-	return os.WriteFile(filepath.Join(out, name), b, 0o644)
+	return os.WriteFile(filepath.Join(out, filepath.FromSlash(strings.TrimPrefix(name, "/"))), b, 0o644)
 }
 
 func copyStatic(src, dst string) error {

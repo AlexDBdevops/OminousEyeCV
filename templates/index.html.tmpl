@@ -1,34 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.C.Name}} · CV</title>
-<meta name="description" content="{{en .C.Intro}}">
-<link rel="canonical" href="https://alejandro-diaz-benjumea.pages.dev/">
+<title>{{.C.Name}} · {{.T .C.Title}} · CV</title>
+<meta name="description" content="{{.T .C.Intro}}">
+<link rel="canonical" href="{{site}}{{.Path}}">
+<link rel="alternate" hreflang="en" href="{{site}}/">
+<link rel="alternate" hreflang="es" href="{{site}}/es/">
+<link rel="alternate" hreflang="x-default" href="{{site}}/">
 <meta name="theme-color" content="#0e0b13">
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://alejandro-diaz-benjumea.pages.dev/">
-<meta property="og:title" content="{{.C.Name}} · Sysadmin & DevOps">
-<meta property="og:description" content="{{en .C.Intro}}">
-<meta property="og:image" content="https://alejandro-diaz-benjumea.pages.dev/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="{{.C.Name}} · CV">
+<meta property="og:url" content="{{site}}{{.Path}}">
+<meta property="og:title" content="{{.C.Name}} · Sysadmin &amp; DevOps">
+<meta property="og:description" content="{{.T .C.Intro}}">
+<meta property="og:image" content="{{site}}/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{.C.Name}} and an eye made of flesh and steel">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="es_ES">
+{{if eq .Lang "es"}}<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">{{else}}<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">{{end}}
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/rakkas.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script>var d=document.documentElement;d.classList.add('js','booting');try{d.lang=localStorage.getItem('lang')==='es'?'es':'en'}catch(e){}</script>
+<link rel="preload" href="/fonts/rakkas.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{index .Assets "style.css"}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":{{.C.Name}},"jobTitle":{{.T .C.Title}},"description":{{.T .C.Intro}},"email":{{printf "mailto:%s" .C.Email}},"url":{{printf "%s%s" site .Path}},"image":{{printf "%s/og.jpg" site}},"knowsLanguage":["es","en"],"sameAs":[{{.C.LinkedIn}},{{.C.GitHub}}]}</script>
+<script>var d=document.documentElement;d.classList.add('js','booting');try{var s=localStorage.getItem('lang');d.lang=s==='es'||s==='en'?s:d.lang==='es'||/^es\b/i.test(navigator.language||'')?'es':'en'}catch(e){}setTimeout(function(){d.classList.remove('booting')},6000)</script>
 </head>
 <body>
-<div class="bootloader" id="bootloader" role="status" aria-live="polite" aria-label="Loading the eye / Cargando el ojo">
+<div class="bootloader" id="bootloader" aria-hidden="true">
   <div class="boot-card">
     <div class="boot-eye" aria-hidden="true">
       <i class="boot-orbit orbit-a"></i><i class="boot-orbit orbit-b"></i>
@@ -43,6 +51,7 @@
     <div class="boot-meta"><span>OMINOUS / 3D</span><span id="boot-percent">00%</span></div>
   </div>
 </div>
+<a class="skip" href="#experience">{{ui "skip"}}</a>
 <header class="top">
   <nav aria-label="Sections">
     <a href="#experience">{{ui "experience"}}</a>
@@ -50,14 +59,14 @@
     <a href="#skills">{{ui "skills"}}</a>
     <a href="#contact">{{ui "contact"}}</a>
   </nav>
-  <button type="button" id="lang" class="lang"><span data-lang="es" lang="en">English</span><span data-lang="en" lang="es">Español</span></button>
+  <a href="{{if eq .Lang "es"}}/{{else}}/es/{{end}}" id="lang" class="lang"><span data-lang="es" lang="en">English</span><span data-lang="en" lang="es">Español</span></a>
 </header>
 
 <div class="board" aria-hidden="true"><canvas id="still-board"></canvas><canvas id="rain"></canvas></div>
 <canvas id="machine" aria-hidden="true"></canvas>
-<img id="still" src="eye.webp" alt="" width="900" height="936" loading="lazy">
+<img id="still" src="/eye.webp" alt="" width="900" height="936" loading="lazy">
 
-<main>
+<main id="main">
 <section class="hero" id="hero">
   <div class="dial" id="dial"></div>
   <h1>{{range words .C.Name}}<span>{{.}}</span> {{end}}</h1>
@@ -77,7 +86,7 @@
     </div><a href="#babylonia">{{l .C.Lab.Title}}</a>
   </div>
   {{range .C.Sectors}}
-  <article class="sector{{if not .Index}} on{{end}}" id="d-{{.ID}}" role="tabpanel" aria-labelledby="t-{{.ID}}">
+  <article class="sector{{if not .Index}} on{{end}}" id="d-{{.ID}}" role="tabpanel" tabindex="0" aria-labelledby="t-{{.ID}}">
     <p class="sum">{{l .Summary}}</p>
     {{range .Roles}}<div class="row">
       <div class="who"><h3>{{l .Company}}</h3><p>{{l .Title}}</p><p>{{l .Period}}</p></div>
@@ -120,6 +129,7 @@
         </li>{{end}}
       </ol>
       <p class="drag">{{ui "drag"}}</p>
+      <a class="skip-lab" href="#skills">{{ui "skiplab"}} <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 </section>
@@ -130,7 +140,7 @@
   <div class="skill-cols">
     {{range $c, $g := .C.SkillGroups}}<div>
       <h3>{{l $g}}</h3>
-      <ul>{{range $.C.Skills}}{{if eq .Col $c}}<li style="--w:{{.Level}}%">{{icons .Icons}}<span>{{l .Name}}</span><b>{{.Level}}%</b><i></i></li>{{end}}{{end}}</ul>
+      <ul>{{range $.C.Skills}}{{if eq .Col $c}}<li class="{{level .Level}}">{{icons .Icons}}<span>{{l .Name}}</span><b>{{.Level}}%</b><i></i></li>{{end}}{{end}}</ul>
     </div>{{end}}
   </div>
 </section>
@@ -159,6 +169,7 @@
           <button type="button" class="copy" data-copy="{{.C.Email}}"><span class="c0">{{ui "copy"}}</span><span class="c1" hidden>{{ui "copied"}}</span></button></p>
         <p class="links">
           {{if .C.LinkedIn}}<a href="{{.C.LinkedIn}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "linkedin")}}LinkedIn</a>{{end}}
+          <a href="/cv-{{.Lang}}.pdf" download>{{icons (slice1 "pdf")}}{{ui "pdf"}}</a>
           {{if .C.GitHub}}<a href="{{.C.GitHub}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "github")}}GitHub</a>{{end}}
         </p>
       </div>
@@ -168,6 +179,7 @@
   <footer>{{ui "footer"}}. Build {{.B.SHA}}, {{.B.Date}}.</footer>
 </section>
 </main>
-<script type="module" src="app.js"></script>
+{{sprite}}
+<script type="module" src="{{index .Assets "app.js"}}"></script>
 </body>
 </html>

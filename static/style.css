@@ -1,5 +1,5 @@
-@font-face{font-family:"Rakkas";src:url(fonts/rakkas.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Atkinson";src:url(fonts/atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Rakkas";src:url(/fonts/rakkas.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Atkinson";src:url(/fonts/atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{
   color-scheme:dark;
   --base:#0e0b13;     /* solder mask, black with a violet cast */
@@ -26,6 +26,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 ::selection{background:var(--blood);color:var(--strong)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ico{width:1.1em;height:1.1em;flex:none;fill:currentColor}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.skip{position:absolute;z-index:20;left:var(--pad);top:-60px;padding:10px 16px;background:var(--blood);color:#f0e2d6;font-weight:650;text-decoration:none}
+.skip:focus{top:12px}
 
 /* ---- Seams (seam.go) and sliced titles ---- */
 .seam{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:var(--seam);overflow:visible;pointer-events:none}
@@ -146,7 +149,7 @@ h1 span{display:block}
 .inside{margin-top:clamp(64px,8vw,130px)}
 .inside h3{font:400 clamp(2.6rem,6vw,6rem)/.9 var(--display);color:var(--strong)}
 .inside p{margin-top:12px;color:var(--soft)}
-.js:not(.no3d) .lab-track{height:560vh}
+.js:not(.no3d) .lab-track{height:350vh}
 .js:not(.no3d) .lab-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
 .lab-view{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .lab-view:active{cursor:grabbing}
@@ -171,6 +174,9 @@ h1 span{display:block}
 .state.live{color:var(--flesh)}
 .state.live::before{background:currentColor}
 .drag{position:absolute;right:var(--pad);bottom:26px;font-size:.95rem;color:var(--soft);pointer-events:none}
+.skip-lab{position:absolute;z-index:3;right:var(--pad);top:26px;color:var(--soft);font-weight:600;text-decoration:none;padding:6px 0;border-bottom:1px solid rgba(154,143,134,.4)}
+.skip-lab:hover{color:var(--strong);border-color:var(--flesh)}
+html:not(.js) .skip-lab,.no3d .skip-lab{display:none}
 
 /* Without WebGL or without JavaScript the nine parts are a plain list */
 html:not(.js) .layers,.no3d .layers{position:static;transform:none;width:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:28px 48px;padding:56px var(--pad) 96px}
@@ -186,6 +192,7 @@ html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 .skills li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:7px 0 9px;font-weight:550}
 .skills b{margin-left:auto;font-weight:550;font-variant-numeric:tabular-nums}
 .skills i{flex:0 0 100%;height:5px;margin-top:5px;background:linear-gradient(#a03a31,#a03a31) 0/var(--w) 100% no-repeat,#2a1d1c;transition:background-size .9s cubic-bezier(.2,.7,.2,1)}
+.lv0{--w:0%}.lv5{--w:5%}.lv10{--w:10%}.lv15{--w:15%}.lv20{--w:20%}.lv25{--w:25%}.lv30{--w:30%}.lv35{--w:35%}.lv40{--w:40%}.lv45{--w:45%}.lv50{--w:50%}.lv55{--w:55%}.lv60{--w:60%}.lv65{--w:65%}.lv70{--w:70%}.lv75{--w:75%}.lv80{--w:80%}.lv85{--w:85%}.lv90{--w:90%}.lv95{--w:95%}.lv100{--w:100%}
 .js .skills:not(.vis) i{background-size:0 100%,auto}
 
 /* ---- How it is built, contact ---- */
@@ -256,5 +263,42 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
 @media(max-width:360px){.top{font-size:.95rem}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *,*::before{animation:none!important;transition:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ---- The PDF of the CV (rendered by tools/render-assets.js): the whole text, no machine ---- */
+@media print{
+  @page{size:A4;margin:14mm 13mm}
+  html,body{background:var(--base)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:10.5pt;line-height:1.45}
+  .bootloader,.top,.skip,.board,#machine,#still,.dial,.go,.seam,.lab-track,.inside,.support,.build,.copy,.contact-circuit,.contact-kicker,.contact-index,.skip-lab,.tabs,.links a[download]{display:none!important}
+  *{text-shadow:none!important;box-shadow:none!important;backdrop-filter:none!important}
+  .hero{min-height:0;padding:0 0 16px;gap:10px}
+  h1{font-size:40pt}
+  h1 span{display:inline}
+  .hero-text{max-width:none}
+  .experience,.skills,.build,.contact,.lab-intro{margin:0;padding:14px 0}
+  .lab{padding:0}
+  .js .sector{display:block!important;margin-bottom:10px}
+  .sum{margin:6px 0 8px;font-size:13pt;max-width:none}
+  .row{padding:10px 0 8px;break-inside:avoid}
+  .row ul{columns:1}
+  .lab h2{font-size:34pt}
+  .lede{font-size:16pt}
+  .uses{grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .uses dt{font-size:13pt}
+  .skills h2,.contact h2{font-size:30pt}
+  .skill-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin-top:10px;align-items:start}
+  .skill-cols>*{margin-top:0!important}
+  .skills li{padding:3px 0 4px}
+  .js .skills:not(.vis) i{background-size:var(--w) 100%,auto}
+  .contact-panel{padding:14px;box-shadow:none;break-inside:avoid}
+  .contact h2{font-size:24pt}
+  .contact-grid{padding:10px 0;grid-template-columns:1fr 1fr;gap:12px}
+  footer{display:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;color:var(--soft)}
+}
+
+/* ---- 404 ---- */
+.lost{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:24px;padding:var(--pad)}
+.lost p{font-size:1.3rem;max-width:30ch}

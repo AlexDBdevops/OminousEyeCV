@@ -1,0 +1,52 @@
+# Shared workflow, copied from a private repository of reusable workflows: GitHub does not let a
+# public repository call workflows from a private one. Keep the copies in step.
+name: tag-from-version
+# Creates the version tag (v3, v3.1, v3.1.1…) from the VERSION file and a GitHub release whose
+# notes are that version's section of CHANGELOG.md, if there is one. If the tag already exists it
+# does nothing, so it is safe to run on every push to the default branch.
+# The caller must grant `permissions: { contents: write }`.
+on:
+  workflow_call:
+    inputs:
+      version-file:
+        type: string
+        default: VERSION
+      changelog:
+        description: Changelog with "## <version>" headings; empty to skip the release notes
+        type: string
+        default: CHANGELOG.md
+permissions: { contents: read }
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION_FILE: ${{ inputs.version-file }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          V=$(tr -d '[:space:]' < "$VERSION_FILE")
+          # A tag without the v would never trigger workflows listening for v* tags
+          if ! [[ "$V" =~ ^v[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$VERSION_FILE must hold a version such as v1.2.3, not '$V'"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$V" >/dev/null; then
+            echo "Tag $V already exists" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          : > "$notes"
+          if [ -n "$CHANGELOG" ] && [ -f "$CHANGELOG" ]; then
+            # The section between "## v3.4…" and the next "## "
+            awk -v v="$V" '$0 ~ "^## " { if (f) exit; if ($0 == "## " v || index($0, "## " v " ") == 1) { f = 1; next } } f' "$CHANGELOG" > "$notes"
+          fi
+          [ -s "$notes" ] || echo "Version $V" > "$notes"
+          # gh creates the tag on the checked-out commit; the token is never stored in the checkout
+          gh release create "$V" --target "$(git rev-parse HEAD)" --title "$V" --notes-file "$notes"
+          echo "Release $V created at $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
