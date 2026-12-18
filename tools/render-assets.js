@@ -48,7 +48,8 @@ async function load(tab, url) {
     await wait(500);
     if (await tab.run(`document.readyState==='complete'&&!document.documentElement.classList.contains('booting')`)) break;
   }
-  await wait(2500);
+  // The eye closes up after it appears; on a CI runner without a GPU that takes several seconds
+  await wait(Number(process.env.SETTLE_MS || 8000));
 }
 
 const save = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); console.log('wrote', path.relative(repo, file)) };
