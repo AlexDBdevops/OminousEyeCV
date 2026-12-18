@@ -66,7 +66,7 @@ static/                  CSS, JS, icons, fonts, security headers template
 static/pcb.js            the circuit board in the background
 static/machine.js        built file: the 3D eye plus three.js (source in tools/machine)
 static/assets/projects/  self-hosted preview videos and posters for the Projects section
-tools/previews/          renders those videos: python3 tools/previews/render.py
+tools/previews/          builds those videos: python3 tools/previews/opencode.py (plugins, real TUI) and python3 tools/previews/render.py (AiRust)
 main.go                  build orchestration → dist/
 content.go  render.go  seam.go  headers.go   generator pieces
 generator_test.go        tests
