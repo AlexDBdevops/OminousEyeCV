@@ -272,7 +272,7 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   @page{size:A4;margin:14mm 13mm}
   html,body{background:var(--base)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-size:10.5pt;line-height:1.45}
-  .bootloader,.top,.skip,.board,#machine,#still,.dial,.go,.seam,.lab-track,.inside,.support,.build,.copy,.contact-circuit,.contact-kicker,.contact-index,.skip-lab,.tabs,.links a[download]{display:none!important}
+  .bootloader,.top,.skip,.board,#machine,#still,.dial,.go,.seam,.lab-track,.inside,.support,.build,.copy,.contact-circuit,.contact-kicker,.contact-index,.skip-lab,.tabs{display:none!important}
   *{text-shadow:none!important;box-shadow:none!important;backdrop-filter:none!important}
   .hero{min-height:0;padding:0 0 16px;gap:10px}
   h1{font-size:40pt}

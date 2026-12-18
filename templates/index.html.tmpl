@@ -174,7 +174,6 @@
           <button type="button" class="copy" data-copy="{{.C.Email}}"><span class="c0">{{ui "copy"}}</span><span class="c1" hidden>{{ui "copied"}}</span></button></p>
         <p class="links">
           {{if .C.LinkedIn}}<a href="{{.C.LinkedIn}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "linkedin")}}LinkedIn</a>{{end}}
-          <a href="/cv-{{.Lang}}.pdf" download>{{icons (slice1 "pdf")}}{{ui "pdf"}}</a>
           {{if .C.GitHub}}<a href="{{.C.GitHub}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "github")}}GitHub</a>{{end}}
         </p>
       </div>

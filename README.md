@@ -27,7 +27,7 @@ flowchart LR
 - **Any other branch:** tests, build, `terraform plan` and a preview deploy on its own `<branch>.alejandro-diaz-benjumea.pages.dev` URL, no pull request needed.
 - **Merge to `main`:** fully automatic from there: `terraform apply`, production deploy, the version tag and release, and once production is live, the merged branch and its preview are deleted.
 - **The pipeline is reusable**: audit, Go checks, deploy, cleanup and releases are reusable workflows (`.github/workflows/reusable-*.yml`), shared with my other repositories. The build job never sees a secret; the deploy job gets the site as an artifact and each token only in the step that uses it, inside a GitHub environment (`production` only accepts `main`).
-- **The real page is tested in a browser**: CI serves `dist/` with its real security headers, opens it in headless Chrome and renders the preview image (`og.jpg`) and the CV as PDF (`cv-en.pdf`, `cv-es.pdf`). If the page throws an error or the CSP blocks anything, nothing is published.
+- **The real page is tested in a browser**: CI serves `dist/` with its real security headers, opens it in headless Chrome and renders the preview image (`og.jpg`) and the CV as PDF (`cv-en.pdf`, `cv-es.pdf`, published but not linked from the page). If the page throws an error or the CSP blocks anything, nothing is published.
 - **Docs/maintenance-only changes** (README, architecture, changelog, `VERSION`, `LICENSE`, `docs/`, `.gitignore`, Dependabot, the tag/cleanup workflows) are checked but not deployed.
 - **Cleanup:** after each deploy (and when a branch is deleted) previews of deleted branches and all but the last 3 production deployments are deleted.
 - **Review:** I check the preview before merging, so nothing reaches `main` unseen.
