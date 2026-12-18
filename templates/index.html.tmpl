@@ -105,6 +105,11 @@
   <div class="lab-intro">
     {{seam 24 0.36 1.8}}
     <h2>{{cut .C.Lab.Title}}</h2>
+    <div class="print-only lab-kind">
+      <p>{{ui "labkind"}}</p>
+      <p><b>{{ui "labrunning"}}</b> {{$first := true}}{{range .C.Lab.Layers}}{{if .Running}}{{if not $first}}, {{end}}{{$first = false}}{{.Name}}{{end}}{{end}}.
+        <b>{{ui "labplanned"}}</b> {{$first = true}}{{range .C.Lab.Layers}}{{if not .Running}}{{if not $first}}, {{end}}{{$first = false}}{{.Name}}{{end}}{{end}}.</p>
+    </div>
     <p class="lede">{{l .C.Lab.Lede}}</p>
     <div class="what">{{range .C.Lab.Text}}<p>{{l .}}</p>{{end}}</div>
     <dl class="uses">{{range .C.Lab.Uses}}<div><dt>{{l .Name}}</dt><dd>{{l .Text}}</dd></div>{{end}}</dl>

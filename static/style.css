@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ico{width:1.1em;height:1.1em;flex:none;fill:currentColor}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
+.print-only{display:none}
 .skip{position:absolute;z-index:20;left:var(--pad);top:-60px;padding:10px 16px;background:var(--blood);color:#f0e2d6;font-weight:650;text-decoration:none}
 .skip:focus{top:12px}
 
@@ -279,6 +280,9 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   .hero-text{max-width:none}
   .experience,.skills,.build,.contact,.lab-intro{margin:0;padding:14px 0}
   .lab{padding:0}
+  .print-only{display:block}
+  .lab-kind{margin:10px 0 4px;padding:8px 12px;border-left:3px solid var(--flesh);background:rgba(124,27,24,.18);color:var(--strong)}
+  .lab-kind p+p{margin-top:4px;color:var(--text);font-size:9.5pt}
   .js .sector{display:block!important;margin-bottom:10px}
   .sum{margin:6px 0 8px;font-size:13pt;max-width:none}
   .row{padding:10px 0 8px;break-inside:avoid}

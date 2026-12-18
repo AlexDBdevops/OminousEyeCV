@@ -97,6 +97,18 @@
   "home": {
    "ES": "Volver al CV",
    "EN": "Back to the CV"
+  },
+  "labkind": {
+   "ES": "Proyecto personal. Babylonia es mi homelab y sirve para demostrar en la práctica parte de las competencias de este CV.",
+   "EN": "Personal project. Babylonia is my homelab, a hands-on demonstration of some of the skills in this CV."
+  },
+  "labrunning": {
+   "ES": "Ya en marcha:",
+   "EN": "Already running:"
+  },
+  "labplanned": {
+   "ES": "En preparación:",
+   "EN": "In preparation:"
   }
  },
  "Sectors": [
