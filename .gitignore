@@ -5,3 +5,4 @@ single*.html
 *.tfstate*
 node_modules/
 cvweb
+__pycache__/
