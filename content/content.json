@@ -1136,102 +1136,19 @@
    "EN": "Projects"
   },
   "Lede": {
-   "ES": "Lo que he construido hasta ahora: este CV, el homelab que lo sostiene, los plugins que uso a diario y lo que estoy escribiendo ahora. AiRust sigue en desarrollo; el resto ya está en marcha.",
-   "EN": "What I have built so far: this CV, the homelab behind it, the plugins I use every day and what I am writing now. AiRust is still in development; the rest is already running."
+   "ES": "Lo que he hecho hasta ahora por mi cuenta: dos plugins para OpenCode que uso a diario y AiRust, que sigue en desarrollo.",
+   "EN": "What I have built so far on my own: two OpenCode plugins I use every day, and AiRust, which is still in development."
   },
   "Items": [
    {
-    "Name": "OminousEyeCV",
-    "Tagline": {
-     "ES": "Este CV web",
-     "EN": "This web CV"
-    },
-    "Description": {
-     "ES": "Generador estático en Go con un ojo 3D hecho en three.js que sigue al puntero y se desmonta al hacer scroll. Fondo de placa PCB animado, bilingüe ES/EN, CSP estricta sin unsafe-inline, Terraform y Cloudflare Pages. Código abierto (MIT).",
-     "EN": "Static generator in Go with a 3D eye built in three.js that follows the pointer and comes apart as you scroll. Animated PCB background, ES/EN bilingual, strict CSP without unsafe-inline, Terraform and Cloudflare Pages. Open source (MIT)."
-    },
-    "Video": {
-     "Poster": "/assets/projects/ominouseye-poster.webp",
-     "WebM": "/assets/projects/ominouseye.webm",
-     "MP4": "/assets/projects/ominouseye.mp4"
-    },
-    "Status": {
-     "ES": "En producción",
-     "EN": "In production"
-    },
-    "Repo": "https://github.com/AlexDBdevops/OminousEyeCV",
-    "Icons": [
-     "go",
-     "threejs",
-     "cloudflarepages",
-     "opencode"
-    ]
-   },
-   {
-    "Name": "Babylonia",
-    "Tagline": {
-     "ES": "El homelab de casa",
-     "EN": "The home homelab"
-    },
-    "Description": {
-     "ES": "Vikunja y Prometheus + Grafana ya funcionando; WireGuard, Argo CD, Talos, Kopia, Proxmox, OpenTofu y Forgejo entran cuando llegue el hardware. Todo software libre, sin coste de licencias.",
-     "EN": "Vikunja and Prometheus + Grafana are already running; WireGuard, Argo CD, Talos, Kopia, Proxmox, OpenTofu and Forgejo go in when the hardware arrives. All free software, no licence fees."
-    },
-    "Video": {
-     "Poster": "/assets/projects/babylonia-poster.webp",
-     "WebM": "/assets/projects/babylonia.webm",
-     "MP4": "/assets/projects/babylonia.mp4"
-    },
-    "Status": {
-     "ES": "En marcha (parcial)",
-     "EN": "Running (partial)"
-    },
-    "Icons": [
-     "wireguard",
-     "vikunja",
-     "prometheus",
-     "grafana",
-     "argo",
-     "talos",
-     "proxmox",
-     "opentofu",
-     "forgejo"
-    ]
-   },
-   {
-    "Name": "AiRust",
-    "Tagline": {
-     "ES": "Tu pantalla en la tele por AirPlay",
-     "EN": "Your screen on the TV over AirPlay"
-    },
-    "Description": {
-     "ES": "Aplicación en Rust para mandar la pantalla o escritorios virtuales a una tele Philips por AirPlay desde Linux, Windows y macOS. En Linux crea monitores virtuales con KWin y captura por PipeWire o X11; se instala con RPM en Fedora y también hay builds para Windows y macOS.",
-     "EN": "Rust app that sends your screen or virtual desktops to a Philips TV over AirPlay from Linux, Windows and macOS. On Linux it creates virtual monitors with KWin and captures through PipeWire or X11; it ships as an RPM on Fedora, with Windows and macOS builds too."
-    },
-    "Video": {
-     "Poster": "/assets/projects/airust-poster.webp",
-     "WebM": "/assets/projects/airust.webm",
-     "MP4": "/assets/projects/airust.mp4"
-    },
-    "Status": {
-     "ES": "En desarrollo activo",
-     "EN": "Active development"
-    },
-    "Icons": [
-     "monitor",
-     "network"
-    ],
-    "WIP": true
-   },
-   {
     "Name": "opencode-work-indicator",
     "Tagline": {
-     "ES": "Indicador de actividad para OpenCode",
-     "EN": "Activity indicator for OpenCode"
+     "ES": "Cuánto lleva trabajando el agente",
+     "EN": "How long the agent has been working"
     },
     "Description": {
-     "ES": "Plugin en TypeScript para la TUI de OpenCode: muestra el tiempo de trabajo y el título de la terminal mientras la sesión está ocupada, y avisa al terminar. Incluye grupos y colores de pestañas experimentales; se compila con esbuild y se publica en GitHub.",
-     "EN": "TypeScript plugin for the OpenCode TUI: shows elapsed work time and the terminal title while a session is busy, and notifies when it finishes. Includes experimental tab groups and colours; built with esbuild and published on GitHub."
+     "ES": "Plugin para la TUI de OpenCode. Mientras una sesión trabaja, pone un spinner y el tiempo transcurrido en el pie, en la barra lateral y en el título de la terminal, que además cuenta las sesiones ocupadas. Al terminar o fallar avisa con una notificación, solo si la terminal no tiene el foco.",
+     "EN": "A plugin for the OpenCode TUI. While a session works, it shows a spinner and the elapsed time in the footer, the sidebar and the terminal title, which also counts the busy sessions. When a session finishes or fails it sends a notification, only if the terminal is not focused."
     },
     "Video": {
      "Poster": "/assets/projects/workindicator-poster.webp",
@@ -1245,8 +1162,60 @@
     "Repo": "https://github.com/AlexDBdevops/opencode-work-indicator",
     "Icons": [
      "opencode",
-     "githubactions"
+     "typescript"
     ]
+   },
+   {
+    "Name": "opencode-mission-control",
+    "Tagline": {
+     "ES": "Si un modelo se cae, la sesión sigue",
+     "EN": "When a model fails, the session carries on"
+    },
+    "Description": {
+     "ES": "Plugin para OpenCode V2. Cuando un proveedor agota la cuota, limita el ritmo o rechaza las credenciales, aparca ese modelo el tiempo que pida, pasa la sesión al siguiente modelo sano de la cadena y le pide que siga donde se quedó. Los proyectos privados solo caen a modelos locales. La consola /control enseña las sesiones, los modelos aparcados y el registro de cambios.",
+     "EN": "A plugin for OpenCode V2. When a provider runs out of quota, rate-limits or rejects the credentials, it parks that model for as long as asked, moves the session to the next healthy model in the chain and tells it to carry on where it stopped. Private projects only fall back to local models. The /control console shows sessions, parked models and the log of switches."
+    },
+    "Video": {
+     "Poster": "/assets/projects/missioncontrol-poster.webp",
+     "WebM": "/assets/projects/missioncontrol.webm",
+     "MP4": "/assets/projects/missioncontrol.mp4"
+    },
+    "Status": {
+     "ES": "Publicado en GitHub",
+     "EN": "Published on GitHub"
+    },
+    "Repo": "https://github.com/AlexDBdevops/opencode-mission-control",
+    "Icons": [
+     "opencode",
+     "typescript"
+    ]
+   },
+   {
+    "Name": "AiRust",
+    "Tagline": {
+     "ES": "Tu pantalla en la tele por AirPlay",
+     "EN": "Your screen on the TV over AirPlay"
+    },
+    "Description": {
+     "ES": "Aplicación en Rust que manda la pantalla, o escritorios virtuales extra, a una tele por AirPlay, con emparejamiento por código y conexión cifrada. En Linux crea los monitores virtuales con KWin, captura con PipeWire y deja pasar el ratón a la tele. También hay versiones para Windows y macOS.",
+     "EN": "A Rust app that sends your screen, or extra virtual desktops, to a TV over AirPlay, with code pairing and an encrypted link. On Linux it creates the virtual monitors with KWin, captures through PipeWire and lets the mouse cross over to the TV. There are Windows and macOS builds too."
+    },
+    "Video": {
+     "Poster": "/assets/projects/airust-poster.webp",
+     "WebM": "/assets/projects/airust.webm",
+     "MP4": "/assets/projects/airust.mp4"
+    },
+    "Status": {
+     "ES": "En desarrollo activo",
+     "EN": "Active development"
+    },
+    "Icons": [
+     "rust",
+     "linux",
+     "windows",
+     "apple"
+    ],
+    "WIP": true
    }
   ]
  },
