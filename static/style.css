@@ -95,7 +95,7 @@ main :is(p,li,dd,dt,.layer-name),.top{text-shadow:0 0 3px var(--base),0 0 5px va
 @keyframes boot-shimmer{60%,100%{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.bootloader::after,.boot-orbit,.boot-eye::after,.boot-iris,.boot-pupil,.boot-scan,.boot-live,.boot-meter::after{animation:none}.boot-pupil{inset:25px}.boot-scan{opacity:.35}.bootloader,.bootloader.leaving{transition-duration:.01ms}}
 .no3d #still{display:block;position:absolute;z-index:1;top:50svh;right:4vw;width:min(46vw,84svh);height:auto;translate:0 -50%}
-.top,.hero-text,.experience,.lab-intro,.lab-stage,.skills,.build,.contact{position:relative;z-index:2}
+.top,.hero-text,.experience,.lab-intro,.lab-stage,.projects,.skills,.build,.contact{position:relative;z-index:2}
 
 .top{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;gap:16px;padding:22px var(--pad)}
 .top nav{display:flex;flex-wrap:wrap;gap:4px 26px}
@@ -185,6 +185,35 @@ html:not(.js) .layer-body,.no3d .layer-body{display:block;animation:none}
 html:not(.js) .lj,.no3d .lj{opacity:1}
 html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 
+/* ---- Projects: what I've built so far ---- */
+.projects{padding:clamp(64px,8vw,130px) var(--pad) calc(var(--seam) + clamp(40px,5vw,80px))}
+.projects h2{color:var(--strong);font:400 clamp(3.2rem,8.4vw,8.6rem)/.86 var(--display);letter-spacing:-.01em}
+.projects-lede{font-size:1.15rem;line-height:1.5;max-width:48rem;margin:16px 0 clamp(40px,6vw,80px);color:var(--text)}
+/* One row per project, sewn to the next like the experience rows: the heading sits at the top of
+   the text column, level with the top of the video, and the video gets the wide column. */
+.projects-list{display:grid}
+.project{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-areas:"head media" "desc media" "link media";grid-template-rows:auto auto 1fr;gap:0 clamp(28px,4.5vw,80px);padding:clamp(32px,4vw,56px) 0;background:var(--suture) 0 0/46px 14px repeat-x}
+.project-head{grid-area:head}
+.project-media{grid-area:media;align-self:start;position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#0a080c;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.project-desc{grid-area:desc;margin-top:18px;max-width:40rem;line-height:1.55}
+.project-link{grid-area:link;margin-top:18px}
+.project-status{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.project-icons{display:inline-flex;gap:8px;color:var(--soft)}
+.project-icons .ico{width:1.05rem;height:1.05rem}
+.project h3{font:400 clamp(1.9rem,2.6vw,2.9rem)/1 var(--display);color:var(--strong);overflow-wrap:anywhere}
+.project-tagline{margin-top:8px;color:var(--flesh);font-weight:650;font-size:1.05rem}
+.status-badge{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;white-space:nowrap}
+.status-badge::before{content:"";width:5px;height:5px;border-radius:50%}
+.status-done{color:var(--strong);border:1px solid var(--line);background:rgba(58,42,40,.35)}
+.status-done::before{background:var(--strong);opacity:.7}
+.status-wip{color:var(--flesh);border:1px solid rgba(210,88,74,.42);background:rgba(210,88,74,.1)}
+.status-wip::before{background:var(--flesh);box-shadow:0 0 8px var(--flesh);animation:wip-pulse 2s ease-in-out infinite}
+@keyframes wip-pulse{50%{opacity:.45}}
+.project-wip .project-media{border-color:rgba(210,88,74,.45)}
+.project-video{display:block;width:100%;height:100%;object-fit:contain}
+.project-link a{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid rgba(164,125,190,.25);background:rgba(14,11,19,.35);text-decoration:none;color:#b9a9bb;transition:color .2s,border-color .2s}
+.project-link a:hover{color:var(--strong);border-color:rgba(195,155,202,.65)}
+
 /* ---- Skills ---- */
 .skills{padding:clamp(64px,8vw,130px) var(--pad)}
 .skills h2,.contact h2{color:var(--strong);font:400 clamp(3.2rem,8.4vw,8.6rem)/.86 var(--display);letter-spacing:-.01em}
@@ -199,8 +228,10 @@ html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 /* ---- How it is built, contact ---- */
 .build{padding:clamp(56px,7vw,110px) var(--pad)}
 .build h2{color:var(--strong);font:400 clamp(2.2rem,4vw,3.6rem)/.95 var(--display);margin-bottom:28px}
-.build-text{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,76px)}
-.build-text p{max-width:62ch;padding-bottom:1.15em}
+/* Two columns that flow top to bottom: what it is made of, then how it is published and kept safe.
+   A grid by rows left a gap under every short paragraph sitting next to a longer one. */
+.build-text{columns:2;column-gap:clamp(28px,5vw,76px)}
+.build-text p{max-width:62ch;padding-bottom:1.15em;break-inside:avoid}
 .tools{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:18px;color:var(--soft)}
 .tools li{display:flex;align-items:center;gap:8px}
 .contact{padding:clamp(64px,8vw,130px) var(--pad) 32px}
@@ -230,7 +261,7 @@ html:not(.js) :is(.drag,.lab-view),.no3d :is(.drag,.lab-view){display:none}
 footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
 
 @media(max-width:860px){
-  .build-text{grid-template-columns:1fr}
+  .build-text{columns:1}
   .top{padding:16px var(--pad)}
   .top nav{gap:2px clamp(10px,4vw,18px)}
   .dial{inset:0}
@@ -240,7 +271,9 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   .hero{padding-top:84px;padding-bottom:30px;gap:320px}
   .no3d .hero{gap:32px}
   h1{font-size:min(23vw,10rem)}
-  .top nav a[href="#skills"]{display:none}
+  .top nav a[href="#skills"],.top nav a[href="#projects"]{display:none}
+  .project{grid-template-columns:1fr;grid-template-areas:"head" "media" "desc" "link";grid-template-rows:none}
+  .project-media{margin-top:20px}
   .intro{font-size:1.1rem}
   .row{grid-template-columns:1fr;gap:14px}
   .uses{grid-template-columns:1fr}
@@ -258,6 +291,13 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   .js:not(.no3d) .layer:not(.on){display:none}
   .js:not(.no3d) .layer-name{flex-direction:column;gap:0;pointer-events:none}
   .drag{display:none}
+  /* Mobile eye: more scroll for the nine layers and larger touch targets */
+  .js:not(.no3d) .lab-track{height:420vh}
+  .lab-view{touch-action:pan-y pinch-zoom}
+  .layer-name{padding:12px 0;min-height:56px}
+  .ln{font-size:1.3rem}
+  .layer.on .ln{font-size:2.2rem;line-height:1.1}
+  .layer-body{padding:8px 0 16px}
 }
 /* On low windows the list of parts has to fit whole */
 @media(min-width:861px) and (max-height:720px){.layer-name{padding:2px 0}.ln{font-size:1.3rem}.layer.on .ln{font-size:2.4rem}.layer dl{margin:8px 0}.layer.on .layer-body{padding-bottom:12px}}
@@ -301,6 +341,19 @@ footer{margin-top:clamp(56px,8vw,120px);color:var(--soft);font-size:.95rem}
   .contact-grid{padding:10px 0;grid-template-columns:1fr 1fr;gap:12px}
   footer{display:none}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;color:var(--soft)}
+  /* Projects print */
+  .projects{padding:14px 0}
+  .projects h2{font-size:30pt}
+  .projects-lede{font-size:11pt;margin:6px 0 10px}
+  .project{display:block;padding:8px 0;break-inside:avoid;background:none;border-top:1px solid var(--line)}
+  .project h3{font-size:14pt}
+  .project-status{margin-bottom:4px}
+  .project-tagline{margin-top:2px;font-size:10pt}
+  .status-badge{font-size:7pt;padding:1px 6px}
+  .project-icons,.project-media{display:none}
+  .project-desc{margin-top:4px;max-width:none;font-size:10pt;line-height:1.4}
+  .project-link{margin-top:4px;font-size:9pt}
+  .project-link a{padding:0;border:0;background:none}
 }
 
 /* ---- 404 ---- */

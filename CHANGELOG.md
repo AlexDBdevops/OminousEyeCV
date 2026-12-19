@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.5
+
+- New Projects section between Babylonia and the skills: the two OpenCode plugins I use every day (opencode-work-indicator and opencode-mission-control) and AiRust, marked as in active development. One row per project, sewn to the next like the experience rows: name, tagline and status at the top of the text column, level with a wide preview video. The plugin previews are captured from a real OpenCode TUI session (isolated HOME, local simulated provider, demo task texts) and show the new Status section in the sidebar and the automatic model switch; the AiRust one alternates real screens of the app (version 0.19.7, with my Philips TV) with a simulated TV: the AirPlay pairing code and secure connection, then screen mirroring, and then the extra desktops laid out on the TV as the app distributes them — 2 side by side, 4 in a 2×2 grid and 8 in a 4×2 grid, each with simulated apps inside (`tools/previews/opencode.py`, `tools/previews/render.py`). Videos are muted, a few hundred KB each, played only while on screen and paused with reduced motion.
+- Mobile: more scroll to go through the nine Babylonia layers and larger touch targets for the parts.
+- Printing includes the Projects section without the videos.
+
 ## v3.4
 
 - New dark design. The eye and its disc are now drawn in 3D in the browser, in flesh and steel, with an iridescent cornea crossed by translucent circuits. The disc still turns to choose a section (DevOps, Sysadmin or Babylonia). The eye follows the pointer and comes apart into nine anatomical parts as you scroll.

@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-//go:embed templates/*.tmpl static/* static/fonts/* static/icons/* content/*.json
+//go:embed templates/*.tmpl static/* static/fonts/* static/icons/* static/assets/projects/* content/*.json
 var fsys embed.FS
 
 // out is where the site is written; tests point it at a temporary directory.
@@ -56,6 +56,20 @@ func run() error {
 	assets, err := writeAssets()
 	if err != nil {
 		return err
+	}
+	previews, err := writePreviews()
+	if err != nil {
+		return err
+	}
+	for i := range c.Projects.Items {
+		v := &c.Projects.Items[i].Video
+		for _, ref := range []*string{&v.Poster, &v.WebM, &v.MP4} {
+			u, ok := previews[*ref]
+			if !ok {
+				return fmt.Errorf("project %s: preview %s not found", c.Projects.Items[i].Name, *ref)
+			}
+			*ref = u
+		}
 	}
 
 	var html [][]byte
@@ -111,6 +125,31 @@ func run() error {
 		}
 	}
 	return nil
+}
+
+// writePreviews copies the project videos and posters to assets/projects/ under hashed names,
+// so they can share the immutable cache rule with the other assets. It returns the map from the
+// path written in content.json to the published URL.
+func writePreviews() (map[string]string, error) {
+	urls := map[string]string{}
+	err := fs.WalkDir(fsys, "static/assets/projects", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fsys.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(b)
+		ext := path.Ext(d.Name())
+		hashed := "/assets/projects/" + strings.TrimSuffix(d.Name(), ext) + "." + hex.EncodeToString(sum[:])[:10] + ext
+		if err := write(hashed, b); err != nil {
+			return err
+		}
+		urls["/assets/projects/"+d.Name()] = hashed
+		return nil
+	})
+	return urls, err
 }
 
 // writeAssets copies the CSS and the scripts to assets/ under names that carry a hash of their
@@ -191,7 +230,11 @@ func envOr(k, def string) string {
 }
 
 func write(name string, b []byte) error {
-	return os.WriteFile(filepath.Join(out, filepath.FromSlash(strings.TrimPrefix(name, "/"))), b, 0o644)
+	full := filepath.Join(out, filepath.FromSlash(strings.TrimPrefix(name, "/")))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(full, b, 0o644)
 }
 
 func copyStatic(src, dst string) error {

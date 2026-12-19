@@ -153,7 +153,7 @@ func TestCutEscapesText(t *testing.T) {
 }
 
 var (
-	attrRef   = regexp.MustCompile(`\s(?:href|src)="([^"]+)"`)
+	attrRef   = regexp.MustCompile(`\s(?:href|src|poster)="([^"]+)"`)
 	idAttr    = regexp.MustCompile(`\sid="([^"]+)"`)
 	importRef = regexp.MustCompile(`import\('\./([^']+)'\)`)
 )
@@ -238,6 +238,32 @@ func TestBuild(t *testing.T) {
 	}
 	if !strings.Contains(read("index.html"), `"@type":"Person"`) {
 		t.Error("the page lacks its JSON-LD Person")
+	}
+	c, err := loadContent("content.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range c.Projects.Items {
+		if p.Video.Poster == "" || p.Video.WebM == "" || p.Video.MP4 == "" {
+			t.Errorf("project %s is missing its preview files", p.Name)
+			continue
+		}
+		for _, f := range []string{p.Video.Poster, p.Video.WebM, p.Video.MP4} {
+			b, err := fsys.ReadFile("static" + f)
+			if err != nil || len(b) == 0 {
+				t.Errorf("project %s preview %s is missing or empty", p.Name, f)
+			}
+		}
+	}
+	// Every preview referenced by the page exists in dist under its hashed name and is not empty.
+	for _, page := range []string{"index.html", "es/index.html"} {
+		html := read(page)
+		for _, m := range regexp.MustCompile(`(?:poster|src)="/assets/projects/([^"]+)"`).FindAllStringSubmatch(html, -1) {
+			st, err := os.Stat(filepath.Join(out, "assets", "projects", m[1]))
+			if err != nil || st.Size() == 0 {
+				t.Errorf("%s: project preview %s is missing or empty", page, m[1])
+			}
+		}
 	}
 	if sec := read(".well-known/security.txt"); !strings.Contains(sec, "Contact: mailto:") || !strings.Contains(sec, "Expires: ") {
 		t.Errorf("security.txt is incomplete:\n%s", sec)

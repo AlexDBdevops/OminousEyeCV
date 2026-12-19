@@ -7,7 +7,7 @@ Static site generator in Go, published on Cloudflare Pages, with infrastructure 
 ## 1. Repository structure
 
 ```
-content/content.json         ← all text: experience, certifications, skill levels, “how it’s built”
+content/content.json         ← all text: experience, certifications, projects, skill levels, “how it’s built”
 templates/index.html.tmpl    ← page HTML structure
 templates/404.html.tmpl      ← the 404 page
 static/style.css             ← design
@@ -17,6 +17,9 @@ static/machine.js            ← 3D eye with three.js (compiled; source in tools
 static/headers.txt           ← security headers (_headers template)
 static/icons/*.svg           ← technology icons (Simple Icons CC0, Devicon MIT and custom)
 static/fonts/                ← self-hosted fonts (Rakkas, Atkinson Hyperlegible Next, OFL)
+static/assets/projects/      ← preview videos (WebM/MP4) and WebP posters for the Projects section
+tools/previews/opencode.py    ← captures the real OpenCode TUI (tmux + local simulated provider) and encodes the plugin videos
+tools/previews/render.py      ← frames and encodes the AiRust video from real app screens (Pillow + ffmpeg)
 main.go                      ← generator: coordinates the build and writes dist/
 content.go                   ← content.json types and loading
 render.go                    ← HTML template, helpers and inline icons
@@ -45,7 +48,7 @@ Content is separate from design: to change text or a percentage, edit only `cont
 `go run .` does the following:
 
 1. Reads `content.json`, with each text in English and Spanish. Unknown keys are an error, so a typo cannot leave an empty text.
-2. Copies `style.css`, `app.js`, `pcb.js` and `machine.js` to `dist/assets/` with a hash of their content in the name (`app.3998e6de16.js`), rewriting the imports of `app.js`. They are cached for a year: a new version is a new name.
+2. Copies `style.css`, `app.js`, `pcb.js`, `machine.js` and the project previews to `dist/assets/` with a hash of their content in the name (`app.3998e6de16.js`), rewriting the imports of `app.js` and the project paths in the page. They are cached for a year: a new version is a new name.
 3. Fills the HTML template twice: `index.html` (opens in English) and `es/index.html` (opens in Spanish), each with its canonical URL, `hreflang` links and schema.org `Person` data. Each string is emitted in both languages (`data-lang="en"` and `data-lang="es"`). Icons are defined once in an SVG sprite and drawn with `<use>`.
 4. Writes `404.html`, `robots.txt`, `sitemap.xml`, `.well-known/security.txt` (expires a year after each build), fonts, images and `_headers`.
 5. Calculates the SHA-256 hash of every inline script and adds them to the Content-Security-Policy, so the browser runs only those scripts. There are no inline styles, so `style-src` is just `'self'`.
@@ -60,10 +63,11 @@ The result is a static website: fixed files, no server or database.
 - **Loader:** shown for at least one second while the eye is built. `app.js` removes it after 4.5 s at most, and the inline script after 6 s even if `app.js` never runs, so the page can never be stuck behind it. Meanwhile the content is `inert`.
 - **Eye (`machine.js`):** one fixed canvas behind the text. Geometry and textures (vessels, fibres, iris) are generated in the browser; no model or image needs to be downloaded. The eye follows the pointer, the pupil opens as the pointer approaches, and the muscles are recalculated each frame to stay attached to the globe. It is rendered only while the hero or Babylonia is on screen, and resolution is reduced if the device struggles.
 - **Dial:** a steel ring around the eye, with one section per page area. It can be dragged or touched; the top section is selected. It shares state with the hero buttons and experience tabs (`choose` in `app.js`), which are the keyboard-accessible alternative.
-- **Babylonia:** scroll position is the only state. It first takes the eye apart, then moves through the nine `Lab.Layers` pieces in the same order as `machine.js` (eyelid to optic nerve). Selecting a card or eye part scrolls to its position.
+- **Babylonia:** scroll position is the only state. It first takes the eye apart, then moves through the nine `Lab.Layers` pieces in the same order as `machine.js` (eyelid to optic nerve). Selecting a card or eye part scrolls to its position. On narrow screens the scroll track is taller and the part buttons have larger touch targets.
+- **Projects:** one row per project (heading, tagline and status beside a wide video; stacked on phones), each with a muted, self-hosted preview video and its poster. The plugin videos are captured from the real OpenCode TUI: `tools/previews/opencode.py` runs OpenCode in tmux with an isolated HOME, the two plugins and a local simulated provider (demo task texts, no quota spent) and turns the panes into frames. The AiRust one alternates real screens of the app (`tools/previews/airust/`, taken with its own `--captura` scene mode) with a simulated TV (pairing code and secure connection, screen mirroring, and 2, 4 and 8 extra desktops tiled as the app lays them out, each with simulated apps) by `tools/previews/render.py`. `app.js` plays a video only while at least 30% of it is on screen; with reduced motion the videos are paused, not looped, and keep their controls.
 - **Without WebGL, with data saving enabled, or if the graphics driver fails:** `eye.webp` is shown and the pieces become a list. The reason is stored in `<html data-no3d>`. With reduced motion enabled, nothing moves on its own, but the eye still responds to pointer and scroll.
 - **Background (`pcb.js`):** two canvases. One contains the traces, drawn once (at most 1.5× resolution), and moves more slowly than the text; the other holds pulses that advance with scrolling and, when motion is allowed, move on their own too. With reduced motion there is no parallax. It is redrawn only when the window stops resizing. The random seed is fixed. Sections are transparent and the eye canvas is clipped to its own section.
-- **Printing:** a print stylesheet turns the page into a CV of a few pages, with Babylonia marked as a personal project. No PDF is published.
+- **Printing:** a print stylesheet turns the page into a CV of a few pages, with Babylonia marked as a personal project and the Projects section shown as text without videos. No PDF is published.
 - **Skill bars:** fill with animation when they enter the viewport.
 - **Footer:** actual build commit and date.
 

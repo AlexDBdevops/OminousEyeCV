@@ -86,6 +86,22 @@
    "ES": "Saltar a competencias",
    "EN": "Skip to skills"
   },
+  "projects": {
+   "ES": "Proyectos",
+   "EN": "Projects"
+  },
+  "skipprojects": {
+   "ES": "Saltar a proyectos",
+   "EN": "Skip to projects"
+  },
+  "projectrepo": {
+   "ES": "Repositorio",
+   "EN": "Repository"
+  },
+  "projectvideo": {
+   "ES": "Vista previa",
+   "EN": "Preview"
+  },
   "notfound": {
    "ES": "Esta página no existe. El ojo no ve nada aquí.",
    "EN": "This page does not exist. The eye sees nothing here."
@@ -1113,6 +1129,95 @@
    "ES": "Por dentro",
    "EN": "Inside it"
   }
+ },
+ "Projects": {
+  "Title": {
+   "ES": "Proyectos",
+   "EN": "Projects"
+  },
+  "Lede": {
+   "ES": "Lo que he hecho hasta ahora por mi cuenta: dos plugins para OpenCode que uso a diario y AiRust, que sigue en desarrollo.",
+   "EN": "What I have built so far on my own: two OpenCode plugins I use every day, and AiRust, which is still in development."
+  },
+  "Items": [
+   {
+    "Name": "opencode-work-indicator",
+    "Tagline": {
+     "ES": "Cuánto lleva trabajando el agente",
+     "EN": "How long the agent has been working"
+    },
+    "Description": {
+     "ES": "Plugin para la TUI de OpenCode. Mientras una sesión trabaja, pone un spinner y el tiempo transcurrido en el pie, en la barra lateral y en el título de la terminal, que además cuenta las sesiones ocupadas. Al terminar o fallar avisa con una notificación, solo si la terminal no tiene el foco.",
+     "EN": "A plugin for the OpenCode TUI. While a session works, it shows a spinner and the elapsed time in the footer, the sidebar and the terminal title, which also counts the busy sessions. When a session finishes or fails it sends a notification, only if the terminal is not focused."
+    },
+    "Video": {
+     "Poster": "/assets/projects/workindicator-poster.webp",
+     "WebM": "/assets/projects/workindicator.webm",
+     "MP4": "/assets/projects/workindicator.mp4"
+    },
+    "Status": {
+     "ES": "Publicado en GitHub",
+     "EN": "Published on GitHub"
+    },
+    "Repo": "https://github.com/AlexDBdevops/opencode-work-indicator",
+    "Icons": [
+     "opencode",
+     "typescript"
+    ]
+   },
+   {
+    "Name": "opencode-mission-control",
+    "Tagline": {
+     "ES": "Si un modelo se cae, la sesión sigue",
+     "EN": "When a model fails, the session carries on"
+    },
+    "Description": {
+     "ES": "Plugin para OpenCode V2. Cuando un proveedor agota la cuota, limita el ritmo o rechaza las credenciales, aparca ese modelo el tiempo que pida, pasa la sesión al siguiente modelo sano de la cadena y le pide que siga donde se quedó. Los proyectos privados solo caen a modelos locales. La consola /control enseña las sesiones, los modelos aparcados y el registro de cambios.",
+     "EN": "A plugin for OpenCode V2. When a provider runs out of quota, rate-limits or rejects the credentials, it parks that model for as long as asked, moves the session to the next healthy model in the chain and tells it to carry on where it stopped. Private projects only fall back to local models. The /control console shows sessions, parked models and the log of switches."
+    },
+    "Video": {
+     "Poster": "/assets/projects/missioncontrol-poster.webp",
+     "WebM": "/assets/projects/missioncontrol.webm",
+     "MP4": "/assets/projects/missioncontrol.mp4"
+    },
+    "Status": {
+     "ES": "Publicado en GitHub",
+     "EN": "Published on GitHub"
+    },
+    "Repo": "https://github.com/AlexDBdevops/opencode-mission-control",
+    "Icons": [
+     "opencode",
+     "typescript"
+    ]
+   },
+   {
+    "Name": "AiRust",
+    "Tagline": {
+     "ES": "Tu pantalla en la tele por AirPlay",
+     "EN": "Your screen on the TV over AirPlay"
+    },
+    "Description": {
+     "ES": "Aplicación en Rust que manda la pantalla, o escritorios virtuales extra, a una tele por AirPlay, con emparejamiento por código y conexión cifrada. En Linux crea los monitores virtuales con KWin, captura con PipeWire y deja pasar el ratón a la tele. También hay versiones para Windows y macOS.",
+     "EN": "A Rust app that sends your screen, or extra virtual desktops, to a TV over AirPlay, with code pairing and an encrypted link. On Linux it creates the virtual monitors with KWin, captures through PipeWire and lets the mouse cross over to the TV. There are Windows and macOS builds too."
+    },
+    "Video": {
+     "Poster": "/assets/projects/airust-poster.webp",
+     "WebM": "/assets/projects/airust.webm",
+     "MP4": "/assets/projects/airust.mp4"
+    },
+    "Status": {
+     "ES": "En desarrollo activo",
+     "EN": "Active development"
+    },
+    "Icons": [
+     "rust",
+     "linux",
+     "windows",
+     "apple"
+    ],
+    "WIP": true
+   }
+  ]
  },
  "SkillGroups": [
   {

@@ -56,6 +56,7 @@
   <nav aria-label="Sections">
     <a href="#experience">{{ui "experience"}}</a>
     <a href="#babylonia">{{ui "lab"}}</a>
+    <a href="#projects">{{ui "projects"}}</a>
     <a href="#skills">{{ui "skills"}}</a>
     <a href="#contact">{{ui "contact"}}</a>
   </nav>
@@ -134,8 +135,34 @@
         </li>{{end}}
       </ol>
       <p class="drag">{{ui "drag"}}</p>
-      <a class="skip-lab" href="#skills">{{ui "skiplab"}} <span aria-hidden="true">↓</span></a>
+      <a class="skip-lab" href="#projects">{{ui "skipprojects"}} <span aria-hidden="true">↓</span></a>
     </div>
+  </div>
+</section>
+
+<section class="projects" id="projects">
+  {{seam 30 0.45 1.2}}
+  <h2>{{cut .C.Projects.Title}}</h2>
+  <p class="projects-lede">{{l .C.Projects.Lede}}</p>
+  <div class="projects-list">
+    {{range .C.Projects.Items}}
+    <article class="project{{if .WIP}} project-wip{{end}}">
+      <header class="project-head">
+        <p class="project-status"><span class="status-badge {{if .WIP}}status-wip{{else}}status-done{{end}}">{{l .Status}}</span><span class="project-icons">{{icons .Icons}}</span></p>
+        <h3>{{.Name}}</h3>
+        <p class="project-tagline">{{l .Tagline}}</p>
+      </header>
+      <div class="project-media">
+        <video class="project-video" poster="{{.Video.Poster}}" width="1280" height="720" preload="none" muted playsinline loop controls
+               aria-label='{{ui "projectvideo"}}: {{.Name}}'>
+          <source src="{{.Video.WebM}}" type="video/webm">
+          <source src="{{.Video.MP4}}" type="video/mp4">
+        </video>
+      </div>
+      <p class="project-desc">{{l .Description}}</p>
+      {{if .Repo}}<p class="project-link"><a href="{{.Repo}}" target="_blank" rel="noopener noreferrer">{{icons (slice1 "github")}}{{ui "projectrepo"}}</a></p>{{end}}
+    </article>
+    {{end}}
   </div>
 </section>
 

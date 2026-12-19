@@ -107,6 +107,26 @@ $$('.copy').forEach(b => b.addEventListener('click', () => navigator.clipboard?.
   setTimeout(() => { a.hidden = false; c.hidden = true }, 1600);
 })));
 
+// Project videos: play when visible, pause when not; respect reduced-motion
+const projectVideos = $$('.project-video');
+if (projectVideos.length) {
+  if (reducedMotion) {
+    projectVideos.forEach(v => { v.removeAttribute('loop'); v.pause(); v.controls = true });
+  } else {
+    const videoIO = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        const v = e.target;
+        if (e.isIntersecting && e.intersectionRatio > 0.3) {
+          v.play().catch(() => {}); // autoplay policy may reject
+        } else {
+          v.pause();
+        }
+      });
+    }, { threshold: [0, 0.3, 0.5, 1], rootMargin: '100px' });
+    projectVideos.forEach(v => videoIO.observe(v));
+  }
+}
+
 // Babylonia: the scroll position is the only state. It takes the eye apart first and then goes
 // through the nine parts; choosing a part just scrolls to its place.
 const track = $('#track'), stage = $('#stage'), hero = $('#hero'), name = $('h1'), intro = $('.hero-text'), layers = $$('.layer'), OPEN = 0.16, END = 0.95;
